@@ -19,13 +19,17 @@ with sync_playwright() as pw:
     p=x.new_page();p.on('pageerror',lambda e:errs.append(str(e)));p.clock.install(time='2026-12-25T15:00:00');p.goto(f'http://127.0.0.1:{srv.server_port}/index.html',wait_until='commit');p.wait_for_selector('#txt .c');return p
   runs=lambda p:json.loads(p.evaluate("localStorage['dlk-runs']||'[]'"))
   p=page({'lang':'zh','mode':'text','hint':2});p.click('[data-mode=timed]');p.click('[data-tmin="1"]')
-  ok('選得到三篇長文和短文連打',p.locator('#pick option').all_inner_texts()==['貓的值班日誌','不看鍵盤這件事','慢四分鐘的車站','短文連打'],p.locator('#pick option').all_inner_texts())
+  T=p.locator('#pick option:not([disabled])').all_inner_texts();ok('選得到三篇長文和短文連打，每日文章排最前面',[t for t in T if '　' not in t]==['貓的值班日誌','不看鍵盤這件事','慢四分鐘的車站','短文連打'],T)
+  ok('還沒養的動物看得到、選不到',p.locator('#pick option[disabled]').count()==7 and '養了小雞就能看' in p.locator('#pick').inner_text())
   POS="()=>[document.getElementById('txt').getBoundingClientRect().left,...[...document.querySelectorAll('#txt [data-i]')].slice(0,60).map(e=>e.getBoundingClientRect().left)]"
   for lang in('en','zh'):
     p.click(f'[data-lang={lang}]');p.wait_for_timeout(300);z=p.evaluate(POS);far=0
     for _ in range(30):
       p.evaluate(TYPE,[1,[]]);p.wait_for_timeout(40);far=max([far]+[abs(a-b) for a,b in zip(z,p.evaluate(POS))])
     ok(f'打字時文章不會左右晃（{lang}）',far<.5 and p.evaluate("getComputedStyle(document.getElementById('txt')).animationName")=='none',far)
+    # 樣式撞名過兩次：一次讓文章搖晃，一次把英文排成一欄一欄
+    w=p.evaluate("()=>{const t=document.getElementById('txt'),s=getComputedStyle(t),a=[...t.querySelectorAll('[data-i]')].slice(0,12).map(e=>e.getBoundingClientRect());let g=0;for(let i=1;i<a.length;i++)if(Math.abs(a[i].top-a[i-1].top)<5)g=Math.max(g,a[i].left-a[i-1].right);return[s.display,s.animationName,g]}")
+    ok(f'文字一個接一個排，沒有被別的樣式影響（{lang}）',w[0]=='block' and w[1]=='none' and w[2]<2,w)
     p.keyboard.press('Escape');p.click('[data-mode=timed]')
   p.clock.run_for(30000);ok('還沒按鍵之前不計時','1 分鐘' in p.inner_text('#ti') and p.is_hidden('#stop'))
   p.evaluate(TYPE,[40,[3,10,11]]);p.clock.run_for(30000);p.evaluate(TYPE,[20,[]]);ok('進行中看得到剩餘時間和字數','剩 0:30' in p.inner_text('#ti') or '剩 00:30' in p.inner_text('#ti'),p.inner_text('#ti'));p.clock.run_for(400);print('  ',p.inner_text('#live'));p.screenshot(path='/tmp/t1.png')
@@ -36,6 +40,25 @@ with sync_playwright() as pw:
   p.clock.run_for(2000);p.keyboard.press('Enter');ok('兩秒後 Enter 再測一次',p.is_hidden('#res') and '1 分鐘' in p.inner_text('#ti'))
   p.evaluate(TYPE,[70,[]]);p.clock.run_for(61000);ok('第二次會跟上次比','新紀錄' in p.inner_text('#res') and '11' in p.inner_text('#res'),p.inner_text('#res')[:120])
   p.clock.run_for(2000);p.click('#nx');p.evaluate(TYPE,[30,[]]);p.clock.run_for(20000);p.click('#stop');ok('提前結束有結果但不列入紀錄','不列入紀錄' in p.inner_text('#res') and runs(p)[-1]['tm']==0);p.context.close()
+  # 動物的文章：養了才解鎖
+  p=page({'lang':'zh','mode':'timed','hint':2,'tmin':1});p.evaluate("()=>{const g=JSON.parse(localStorage['dlk-game']);g.pals=['frog'];localStorage['dlk-game']=JSON.stringify(g)}");p.reload(wait_until='commit');p.wait_for_selector('#txt .c')
+  p.select_option('#pick','frog');ok('養了青蛙，就能打青蛙的文章','池塘氣象台' in p.inner_text('#ti') and p.inner_text('#txt').startswith('這裡是池塘氣象台') and p.is_hidden('#credit'),p.inner_text('#ti'))
+  p.click('[data-lang=en]');p.select_option('#pick','frog');ok('英文版也有',p.text_content('#txt').startswith('This is Pond Weather'));p.reload(wait_until='commit');p.wait_for_selector('#txt .c');ok('重新整理後還記得選哪一篇','Pond' in p.inner_text('#ti'));p.context.close()
+  # 舊設定用數字記第幾篇
+  p=page({'lang':'zh','mode':'timed','hint':2,'tmin':1,'tm':{'zh':1,'en':0}});ok('6.1 的選擇照用','不看鍵盤這件事' in p.inner_text('#ti'),p.inner_text('#ti'));p.context.close()
+  # 每日文章：正常的顯示出處；被竄改的整篇不出現，也不會執行
+  ZT='研究團隊在海邊觀察了三年，發現海龜每年都會回到同一片沙灘。'*20
+  good={'src':'sinica','t':'海龜回家','by':'','date':'2026-12-24','url':'https://www.sinica.edu.tw/a','x':ZT}
+  def news(items):
+    x=b.new_context(viewport={'width':1100,'height':900});x.add_init_script("localStorage['dlk-game']||=JSON.stringify({v:1,t:1,coin:0,bait:0,gift:true,own:['window'],room:{},pals:[]});localStorage['dlk-cfg']||="+json.dumps(json.dumps({'lang':'zh','mode':'timed','hint':2,'tmin':1})))
+    x.route('**/daily/latest.json',lambda r:r.fulfill(status=200,content_type='application/json',body=json.dumps(items)))
+    q=x.new_page();q.on('pageerror',lambda e:errs.append(str(e)));q.goto(f'http://127.0.0.1:{srv.server_port}/index.html');q.wait_for_selector('#txt .c');q.wait_for_timeout(500);return q
+  p=news([{'d':'2026-12-25','zh':good,'en':None}]);p.select_option('#pick','n2026-12-25')
+  ok('每日文章有出處、原文連結和授權','中央研究院' in p.inner_text('#credit') and p.locator('#credit a').count()==2 and p.locator('#credit a').first.get_attribute('href')=='https://www.sinica.edu.tw/a' and 'noopener' in p.locator('#credit a').first.get_attribute('rel'),p.inner_text('#credit'))
+  p.click('[data-mode=text]');ok('換到別的練習，出處就收起來',p.is_hidden('#credit'));p.context.close()
+  X='<img src=x onerror="window.pwn=1">'
+  p=news([{'d':'2026-12-25','zh':{**good,'t':X}},{'d':'2026-12-24','zh':{**good,'url':'javascript:window.pwn=1'}},{'d':'2026-12-23','zh':{**good,'x':ZT+X}},{'d':X,'zh':good},{'d':'2026-12-21','zh':{**good,'t':'海龜"&amp;\'回家'}}])
+  o=[t for t in p.locator('#pick option').all_inner_texts() if '　' in t];ok('被竄改的文章不出現，也不會執行',len(o)==1 and o[0].startswith('12/21') and '&amp;' in o[0] and p.evaluate("window.pwn")==None and p.locator('#pick img,#desk img').count()==0,o);p.context.close()
   # 十分鐘：打到超過一篇還有字
   p=page({'lang':'zh','mode':'timed','hint':2,'tmin':10});box=p.locator('#txt').bounding_box()
   for _ in range(9):p.evaluate(TYPE,[300,[]]);p.clock.run_for(65000)

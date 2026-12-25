@@ -2,6 +2,9 @@
 import Ty from './typing-engine.js';
 import { ZH, EN, WORDS } from './texts.js';
 import { ZHL, ENL } from './long.js';
+import { TALES } from './tales.js';
+import { ANIMALS } from './pets.js';
+import { loadNews, SOURCES, LICENSES } from './news.js';
 import { animal } from './animals.js';
 import * as R from './path.js';
 import * as M from './mood.js';
@@ -21,7 +24,7 @@ let cfg = {
     les: { zh: 0, en: 0 },
     road: { zh: 0, en: 0 },
     mine: { zh: '', en: '' },
-    tm: { zh: 0, en: 0 },
+    pk: { zh: 'cat0', en: 'cat0' },
     tmin: 3,
   },
   D = null,
@@ -53,7 +56,14 @@ function mendCfg(x) {
   if ([0, 3, 5, 10, 15, 30].includes(o.mins)) d.mins = o.mins;
   if ([1, 3, 5, 10].includes(o.tmin)) d.tmin = o.tmin;
   d.ime = o.ime === true;
-  two('tm', whole);
+  two('pk', (s) => typeof s === 'string' && /^[a-z0-9-]{1,20}$/.test(s));
+  // 6.1 以前存的是第幾篇
+  if (o.tm && !o.pk)
+    for (const l of ['zh', 'en'])
+      d.pk[l] =
+        (l === 'zh'
+          ? ['cat0', 'cat1', 'cat2', 'short', 'mine']
+          : ['cat0', 'cat1', 'short', 'mine'])[o.tm[l]] || 'cat0';
   two('ix', whole);
   two('les', whole);
   two('road', (n) => whole(n) && n <= R.LAST);
@@ -241,7 +251,8 @@ function load() {
   run = new Ty.Run(u);
   const im = cfg.ime && L === 'zh' && !['keys', 'road'].includes(cfg.mode);
   $('ime').hidden = !im;
-  $('txt').className = L + (src === 'timed' ? ' long' : '');
+  if (src !== 'timed') credit(null);
+  $('txt').className = 'txt-' + L + (src === 'timed' ? ' txt-roll' : '');
   $('txt').innerHTML = spans(u, 0);
   SP = [...$('txt').querySelectorAll('[data-i]')];
   $('ti').textContent = src === 'timed' ? `${title}　${cfg.tmin} 分鐘` : title;
@@ -474,12 +485,63 @@ let tt = null, // { t0, ms, at: [每個字打完的時間], v }
   queue = [],
   cool = 0; // 時間到的瞬間你還在打字，這段時間內的按鍵都不算，免得誤觸按鈕
 const longs = () => (lang() === 'zh' ? ZHL : ENL),
-  shorts = () => (lang() === 'zh' ? ZH : EN),
-  menu = () => [
-    ...longs().map((a) => a.t),
-    '短文連打',
-    ...(cfg.mine[lang()] ? ['我貼的文章'] : []),
-  ];
+  shorts = () => (lang() === 'zh' ? ZH : EN);
+// 每天自動抓的真實文章。抓不到就是空的，其他文章照常能打
+let news = [];
+const MD = (d) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+// 可以選的文章：{ k 代號, t 顯示的名字, g 分組, a 內容, off 還沒解鎖 }
+const menu = () => {
+  const L = lang(),
+    own = ['cat', ...game().pals],
+    m = [];
+  news.forEach((o) => {
+    if (o[L] && m.length < 5)
+      m.push({
+        k: 'n' + o.d,
+        t: `${MD(o.d)}　${cut(o[L].t)}`,
+        g: '每日文章',
+        a: { ...o[L], t: cut(o[L].t), news: true },
+      });
+  });
+  longs().forEach((a, i) => m.push({ k: 'cat' + i, t: a.t, g: '長文', a }));
+  for (const k in TALES)
+    own.includes(k)
+      ? m.push({ k, t: `${TALES[k][L].t}（${ANIMALS[k].n}）`, g: '動物的文章', a: TALES[k][L] })
+      : m.push({ k, t: `養了${ANIMALS[k].n}就能看`, g: '動物的文章', off: true });
+  m.push({ k: 'short', t: '短文連打', g: '其他' });
+  if (cfg.mine[L]) m.push({ k: 'mine', t: '我貼的文章', g: '其他' });
+  return m;
+};
+const cut = (s) =>
+  s.length > (lang() === 'zh' ? 22 : 46) ? s.slice(0, lang() === 'zh' ? 21 : 45).trim() + '…' : s;
+const picked = () => {
+  const m = menu().filter((x) => !x.off);
+  return m.find((x) => x.k === cfg.pk[lang()]) || m.find((x) => x.k === 'cat0');
+};
+// 真實文章要寫清楚作者、出處和授權。全部用純文字放進去，不會被當成網頁內容
+function credit(a) {
+  const el = $('credit');
+  el.hidden = !a?.news;
+  el.textContent = '';
+  if (!a?.news) return;
+  const S = SOURCES[a.src],
+    lic = LICENSES[S.lic],
+    link = (t, u) => {
+      const e = document.createElement('a');
+      e.textContent = t;
+      e.href = u;
+      e.target = '_blank';
+      e.rel = 'noopener noreferrer nofollow';
+      return e;
+    };
+  el.append(
+    `${S.n}${a.by && a.by !== S.n ? `，${a.by}` : ''}，${a.date}。`,
+    link('看原文', a.url),
+    '。授權：',
+    link(lic.n, lic.u),
+    '。只取文字，並節錄、整理過標點。',
+  );
+}
 const mix = (a) =>
   a
     .map((x) => [Math.random(), x])
@@ -493,17 +555,21 @@ function nextText() {
   return Ty.units(a.x, L, D, a.mine);
 }
 function timedStart() {
-  const i = cfg.tm[lang()],
+  const p = picked(),
     A = longs(),
-    m = menu();
-  title = m[i] || m[0];
-  if (title === '短文連打') queue = mix(shorts());
-  else if (title === '我貼的文章')
-    queue = [{ x: cfg.mine[lang()], mine: true }, ...mix(A), ...mix(shorts())];
-  else {
-    const k = A.findIndex((a) => a.t === title);
-    queue = [A[k], ...A.filter((_, j) => j !== k), ...mix(shorts())];
-  }
+    more = [
+      ...mix(
+        menu()
+          .filter((x) => x.g === '動物的文章' && x.a)
+          .map((x) => x.a),
+      ),
+      ...mix(A),
+    ];
+  title = p.a?.t || p.t;
+  if (p.k === 'short') queue = mix(shorts());
+  else if (p.k === 'mine') queue = [{ x: cfg.mine[lang()], mine: true }, ...more, ...mix(shorts())];
+  else queue = [p.a, ...more.filter((a) => a !== p.a), ...mix(shorts())];
+  credit(p.a);
   const u = nextText();
   while (u.length < 400) u.push(...gap(), ...nextText());
   return u;
@@ -724,7 +790,7 @@ function press(e) {
     if (!cfg.hint && fails >= 2) keys(true);
     return;
   }
-  snd.key();
+  snd.key(c === 'Space');
   // 你打字牠才走，停下來牠就站著等
   $('cat').classList.add('go');
   clearTimeout(goT);
@@ -848,7 +914,7 @@ function go(d) {
   pad().focus({ preventScroll: true });
 }
 // 下拉選單現在選的是哪一種東西
-const slot = () => ({ text: cfg.ix, timed: cfg.tm })[cfg.mode] || cfg.les;
+const slot = () => ({ text: cfg.ix })[cfg.mode] || cfg.les;
 function ui() {
   for (const k of ['lang', 'mode', 'hint'])
     Q(`[data-${k}]`).forEach((b) =>
@@ -870,7 +936,16 @@ function ui() {
             ? menu()
             : null;
   $('pick').hidden = !A;
-  if (A) {
+  if (cfg.mode === 'timed') {
+    let g = '',
+      h = '';
+    for (const o of A) {
+      if (o.g !== g) h += (g && '</optgroup>') + `<optgroup label="${(g = o.g)}">`;
+      h += `<option value="${E(o.k)}"${o.off ? ' disabled' : ''}>${E(o.t)}</option>`;
+    }
+    $('pick').innerHTML = h + '</optgroup>';
+    $('pick').value = picked().k;
+  } else if (A) {
     $('pick').innerHTML = A.map((t, i) => `<option value="${i}">${t}</option>`).join('');
     $('pick').value = slot()[L] % A.length;
   }
@@ -1006,7 +1081,8 @@ document.addEventListener('click', (e) => {
   }
 });
 $('pick').onchange = (e) => {
-  slot()[lang()] = +e.target.value;
+  if (cfg.mode === 'timed') cfg.pk[lang()] = e.target.value;
+  else slot()[lang()] = +e.target.value;
   sess = null;
   ui();
   load();
@@ -1055,9 +1131,27 @@ addEventListener('storage', (e) => {
   if (e.key === 'dlk-cfg' && e.newValue) cfg.mine = mendCfg(LS.get('dlk-cfg')).mine;
 });
 onRuns(stats);
-onGame(() => road());
+// 養了新動物就多一篇文章；沒在打字時才重畫選單
+let had = game().pals.join();
+onGame((s) => {
+  road();
+  const now = s.pals.join();
+  if (now !== had) {
+    had = now;
+    if (cfg.mode === 'timed' && resting()) ui();
+  }
+});
+loadNews().then((n) => {
+  news = n;
+  if (n.length && cfg.mode === 'timed' && resting()) {
+    ui();
+    load();
+  }
+});
 // 正在打字時不跳視窗打斷
-export const resting = () => !run || over || (run.i === 0 && !run.t.length && !sess && !tt);
+export function resting() {
+  return !run || over || (run.i === 0 && !run.t.length && !sess && !tt);
+}
 // 初次見面選了程度之後，直接帶到適合的練習
 export function begin1(mode) {
   cfg.lang = 'zh';

@@ -23,7 +23,7 @@ def article(p):
 with sync_playwright() as pw:
   b=pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'))
   def ctx(init=None,fake=True,**k):
-    x=b.new_context(viewport={'width':1200,'height':900},**k);x.route('**/fonts.g*/**',lambda r:r.abort())
+    x=b.new_context(viewport={'width':1200,'height':900},bypass_csp=True,**k);x.route('**/fonts.g*/**',lambda r:r.abort())
     if init:x.add_init_script(init)
     return x
   def page(x,fake=True):

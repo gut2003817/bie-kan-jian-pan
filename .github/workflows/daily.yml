@@ -1,0 +1,57 @@
+name: 每日文章
+# 每天台灣時間早上 5:17 抓中英文各一篇開放授權的文章。純程式，不用任何密鑰，也不用 AI。
+on:
+  schedule:
+    - cron: '17 21 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: daily
+  cancel-in-progress: false
+jobs:
+  # 會碰到外面的內容，所以只給讀取權限，而且不留下 git 憑證
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: node tools/daily/fetch.mjs out/today.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: today
+          path: out/today.json
+          retention-days: 3
+  # 可以寫入，但不連外抓東西，只收上一段的一個 JSON，重新檢查過才存
+  save:
+    needs: fetch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: today
+          path: ${{ runner.temp }}/today
+      - run: node tools/daily/save.mjs "$RUNNER_TEMP/today/today.json"
+      - name: 有變動才存
+        run: |
+          git add daily/latest.json daily/used.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "每日文章 $(TZ=Asia/Taipei date +%F)"
+          git push

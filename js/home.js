@@ -1,4 +1,5 @@
 // 小窩：家具可拖曳（滑鼠、觸控或方向鍵），動物會自己走動、長大、變身。
+import { TALES } from './tales.js';
 import * as G from './game.js';
 import * as Z from './pets.js';
 import { game, setGame, runs } from './store.js';
@@ -313,7 +314,7 @@ function shopUi() {
             ? '使用中'
             : '換上'
           : '住在這裡了';
-    return `<div class="card">${art}<b>${x.n}</b><small>${shop === 'pal' ? `住在${Y.HOMES[k]}${o ? '' : s.coin >= x.c ? '' : `，還差 ${x.c - s.coin}`}` : x.d || (o ? '已擁有' : s.coin >= x.c ? '買得起' : `還差 ${x.c - s.coin}`)}</small><button data-buy="${k}" ${(!o && s.coin < x.c) || lb === '使用中' || (shop === 'pal' && o) ? 'disabled' : ''}>${lb}</button></div>`;
+    return `<div class="card">${art}<b>${x.n}</b><small>${shop === 'pal' ? `住在${Y.HOMES[k]}，${o ? '已' : '會'}解鎖文章「${TALES[k].zh.t}」${o ? '' : s.coin >= x.c ? '' : `，還差 ${x.c - s.coin}`}` : x.d || (o ? '已擁有' : s.coin >= x.c ? '買得起' : `還差 ${x.c - s.coin}`)}</small><button data-buy="${k}" ${(!o && s.coin < x.c) || lb === '使用中' || (shop === 'pal' && o) ? 'disabled' : ''}>${lb}</button></div>`;
   }).join('');
 }
 const petEl = (k) => document.querySelector(`[data-pet=${k}]`);
@@ -1299,6 +1300,7 @@ export function init(sayFn) {
           shop === 'pal'
             ? `${G.PALS[d.buy].n}寶寶搬進來了，${Y.HOMES[d.buy]}開張！`
             : '買好了，已經放進房間，可以拖曳調整。',
+          shop === 'pal' ? `限時測驗也多了一篇「${TALES[d.buy].zh.t}」可以打。` : '',
         );
       }
       draw();

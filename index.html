@@ -2,6 +2,11 @@
 <html lang="zh-Hant">
   <head>
     <meta charset="utf-8" />
+    <!-- 只准載入自己網站的東西和 Google 字型，其他連線一律由瀏覽器擋下 -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"
+    />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>別看鍵盤</title>
     <meta
@@ -87,6 +92,7 @@
             <span id="ti"></span><span id="live"></span
             ><button class="gh" id="stop" hidden>提前結束</button>
           </div>
+          <p id="credit" class="note" hidden></p>
           <div id="txt"></div>
           <div id="zy" aria-hidden="true"></div>
           <textarea
@@ -263,7 +269,8 @@
       ><label class="ck"><input type="checkbox" id="vk" />打字聲</label
       ><label class="ck"><input type="checkbox" id="vc" />動物叫聲</label>
       <div class="row">
-        <button class="gh" id="vtest">叫一聲</button><button class="pri" id="vclose">好了</button>
+        <button class="gh" id="ktest">聽打字聲</button><button class="gh" id="vtest">叫一聲</button
+        ><button class="pri" id="vclose">好了</button>
       </div>
     </dialog>
     <section id="mini" aria-label="小視窗">

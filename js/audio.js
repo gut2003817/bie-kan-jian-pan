@@ -169,15 +169,61 @@ export function purr(sec = 2.2) {
   s.stop(t + sec);
   l.stop(t + sec);
 }
-export const key = () => {
-  if (!vol.key || !on()) return;
-  const t = ac.currentTime;
-  puff(t, 0.03, 0.1, 2200 + Math.random() * 900, 1.2);
-  tone(150 + Math.random() * 30, t, 0.035, 0.05);
+// 打字聲：觸點「喀」、鍵帽碰到底板「叩」，放開時再輕輕一聲。每次高低不同，空白鍵比較低沉
+export function keySound(c, out, t, big = false, r = Math.random) {
+  const buf = (noiseBuf ??= makeNoise(c, 2)),
+    hit = (at, d, v, type, f, q) => {
+      const s = c.createBufferSource(),
+        b = c.createBiquadFilter();
+      s.buffer = buf;
+      b.type = type;
+      b.frequency.value = f;
+      b.Q.value = q;
+      s.connect(b).connect(
+        env(c, out, at, [
+          [0.001, v],
+          [d, 0.0001],
+        ]),
+      );
+      s.start(at, r() * 1.8);
+      s.stop(at + d + 0.02);
+    },
+    p = (big ? 0.72 : 1) * (0.92 + r() * 0.16),
+    v = 0.45 + r() * 0.1, // 量過：和貓叫差不多大聲，不會破音
+    o = c.createOscillator();
+  hit(t, 0.012, 0.55 * v, 'highpass', 3200, 0.7);
+  hit(t + 0.002, 0.045, 1.5 * v, 'bandpass', 1500 * p, 1.4);
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(230 * p, t);
+  o.frequency.exponentialRampToValueAtTime(110 * p, t + 0.06);
+  o.connect(
+    env(c, out, t, [
+      [0.002, 0.34 * v],
+      [big ? 0.11 : 0.075, 0.0001],
+    ]),
+  );
+  o.start(t);
+  o.stop(t + 0.14);
+  hit(t + 0.075 + r() * 0.02, 0.022, 0.4 * v, 'bandpass', 2600 * p, 1.6);
+}
+// 聲音裝置還沒醒來時先叫醒再播，第一下才不會不見
+const when = (f) => {
+  if (!on()) return;
+  const go = () => f(ac.currentTime + 0.004);
+  if (ac.state === 'running') go();
+  else ac.resume().then(go, () => {});
+};
+export const key = (big) => {
+  if (vol.key) when((t) => keySound(ac, master, t, big));
 };
 export const wrong = () => {
-  if (vol.key && on()) tone(170, ac.currentTime, 0.09, 0.09, 'triangle', 120);
+  if (vol.key) when((t) => tone(190, t, 0.12, 0.28, 'triangle', 120));
 };
+// 設定裡的試聽：連打幾個鍵加一個空白
+export const keyTest = () =>
+  when((t) =>
+    [0, 0.13, 0.24, 0.39, 0.5, 0.7].forEach((d, i) => keySound(ac, master, t + d, i === 5)),
+  );
 export const coin = () => {
   if (on()) {
     const t = ac.currentTime;

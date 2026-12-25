@@ -199,10 +199,17 @@ $('vv').oninput = (e) => {
 $('vk').onchange = (e) => {
   snd.setVol({ key: e.target.checked });
   vu();
+  if (e.target.checked) snd.keyTest();
 };
 $('vc').onchange = (e) => {
   snd.setVol({ cat: e.target.checked });
   vu();
+};
+$('ktest').onclick = () => {
+  $('vk').checked = true;
+  snd.setVol({ key: true });
+  vu();
+  snd.keyTest();
 };
 $('vtest').onclick = () => {
   snd.wake();

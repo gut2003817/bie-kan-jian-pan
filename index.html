@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>別看鍵盤</title>
+    <meta
+      name="claude:search"
+      content="Cosy study companion in Traditional Chinese: Zhuyin and English touch typing practice, a pomodoro focus timer, a small fishing game for breaks, and a room of pets. A ten-stage road teaches the keys from the home row up, and finished focus sessions bring back illustrated postcards of Taiwan. Eight animals grow from baby to adult and gain one of six powers depending on the random snacks you earn and feed them. Daily mini tasks, collections, furniture. Warm grey, black and orange illustrated look."
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/practice.css" />
+    <link rel="stylesheet" href="./css/app.css" />
+    <script type="application/json" id="claude-artifacts-manifest">
+      { "permissions": ["notifications", "menu-bar", "overlay"] }
+    </script>
+  </head>
+  <body data-tab="type">
+    <header>
+      <div class="w">
+        <h1>別看鍵盤</h1>
+        <nav aria-label="頁面">
+          <button data-go="type">練習</button><button data-go="focus">專心</button
+          ><button data-go="fish">釣魚</button><button data-go="home">小窩</button>
+        </nav>
+        <div class="rt">
+          <button id="pill" hidden></button>
+          <div id="wallet" title="小魚乾與魚餌">
+            <span id="icoin"></span><b id="coin" aria-label="小魚乾">0</b><span id="ibait"></span
+            ><b id="bait" aria-label="魚餌">0</b>
+          </div>
+          <button id="minib" class="gh" hidden>縮成小視窗</button
+          ><button id="inst" class="gh" hidden>裝成桌面 App</button><button id="snd">聲音</button>
+        </div>
+      </div>
+    </header>
+    <main class="w">
+      <div id="today" role="group" aria-label="今天的小任務"></div>
+      <section id="tab-type">
+        <div class="bar">
+          <div class="seg" id="lang" role="group" aria-label="語言">
+            <button data-lang="zh">中文</button><button data-lang="en">English</button>
+          </div>
+          <div class="seg" id="mode" role="group" aria-label="練習方式">
+            <button data-mode="road">路線</button><button data-mode="text">文章</button
+            ><button data-mode="timed">限時</button><button data-mode="keys">鍵位</button
+            ><button data-mode="weak">弱點</button><button data-mode="mine">自己貼</button>
+          </div>
+          <div class="seg" id="hint" role="group" aria-label="鍵盤提示">
+            <button data-hint="2">看得到字</button><button data-hint="1">只亮位置</button
+            ><button data-hint="0">全盲</button>
+          </div>
+        </div>
+        <div id="paste" hidden style="margin-top: 14px">
+          <label for="mytxt" class="note"
+            >貼上想練的文章或歌詞。標點會自動統一，內容只留在你的瀏覽器裡。</label
+          ><textarea
+            id="mytxt"
+            style="
+              width: 100%;
+              min-height: 130px;
+              margin-top: 6px;
+              border: 1px solid var(--line);
+              border-radius: 14px;
+              background: var(--pan);
+              padding: 14px;
+            "
+          ></textarea
+          ><button class="pri" id="use" style="margin-top: 8px">整理好，開始練</button>
+          <span class="note" id="pm" role="status"></span>
+        </div>
+        <div id="road" hidden></div>
+        <div id="timed" hidden>
+          <div class="seg" role="group" aria-label="測驗時間">
+            <button data-tmin="1">1 分鐘</button><button data-tmin="3">3 分鐘</button
+            ><button data-tmin="5">5 分鐘</button><button data-tmin="10">10 分鐘</button>
+          </div>
+          <span class="note"
+            >時間到就停，算你打了幾個字、打對幾個字。文章在下面換，長到打不完。</span
+          >
+        </div>
+        <section id="desk" tabindex="0" aria-label="打字區">
+          <div id="hd">
+            <span id="ti"></span><span id="live"></span
+            ><button class="gh" id="stop" hidden>提前結束</button>
+          </div>
+          <div id="txt"></div>
+          <div id="zy" aria-hidden="true"></div>
+          <textarea
+            id="ime"
+            hidden
+            aria-label="用輸入法打在這裡"
+            autocomplete="off"
+            autocorrect="off"
+            spellcheck="false"
+            placeholder="切換到你的注音輸入法，打在這裡"
+          ></textarea>
+          <div id="way">
+            <i></i><svg id="cat" viewBox="-42 -80 84 84" aria-hidden="true"></svg
+            ><span id="say"></span>
+          </div>
+          <div id="res" hidden></div>
+        </section>
+        <div class="tools">
+          <button class="gh" id="again">重打</button><button class="gh" id="next">換一篇</button
+          ><select
+            id="pick"
+            aria-label="選文章"
+            style="
+              min-height: 44px;
+              max-width: 210px;
+              border: 1px solid var(--line);
+              border-radius: 10px;
+              background: none;
+              padding: 0 10px;
+            "
+          ></select
+          ><select id="mins" aria-label="想練多久" class="sel">
+            <option value="0">不限時間</option>
+            <option value="3">練 3 分鐘</option>
+            <option value="5">練 5 分鐘</option>
+            <option value="10">練 10 分鐘</option>
+            <option value="15">練 15 分鐘</option>
+            <option value="30">練 30 分鐘</option></select
+          ><button class="gh" id="imeb" aria-pressed="false"></button
+          ><span class="note" id="fin" style="margin-left: auto"></span>
+        </div>
+        <div id="kb" aria-hidden="true"></div>
+        <section class="st">
+          <div>
+            <div class="top">
+              <h2>有沒有變快</h2>
+              <span class="note" id="day"></span>
+            </div>
+            <div class="ch" id="ch"></div>
+          </div>
+          <div>
+            <h2>最會搗蛋的鍵</h2>
+            <div class="wk" id="wk"></div>
+            <button class="gh" id="gow">專門練這些鍵</button>
+          </div>
+        </section>
+        <footer class="note">
+          <p style="max-width: 44em">
+            中文用標準注音排列。預設模式不需要開輸入法，直接按鍵就會算，連一聲的空白鍵也要按。文章都是專門為這裡寫的，中文每篇約一百字、英文約五十五個字，標點統一，所以成績可以互相比較。
+          </p>
+          <p style="margin-top: 8px">
+            快捷鍵：Esc 重打，打完按 Enter 換下一篇。動物叫聲是 Freesound 上的真實錄音，原作者以 CC0
+            釋出，<a href="./audio/CREDITS.txt" style="color: inherit">名單在這裡</a>。讀音資料來自
+            <a href="https://github.com/openvanilla/McBopomofo" style="color: inherit">小麥注音</a
+            >（MIT 授權，Mengjuei Hsieh 等人）。
+          </p>
+        </footer>
+      </section>
+      <section id="tab-focus" hidden>
+        <div class="scene" id="fscene"></div>
+        <div class="fbox">
+          <div>
+            <p class="note" id="fph"></p>
+            <div id="ft" role="timer">25:00</div>
+            <div class="bar1"><i id="fring"></i></div>
+            <div class="row">
+              <button class="pri" id="fgo"></button
+              ><button class="gh" id="fend" hidden>提早結束</button
+              ><button class="gh" id="fskip" hidden>跳過休息</button>
+            </div>
+            <label class="note" for="fnote">這一輪要做什麼</label
+            ><input
+              id="fnote"
+              class="inp"
+              maxlength="60"
+              placeholder="例如：讀完一篇論文的方法章節"
+            />
+          </div>
+          <div>
+            <h2>怎麼切</h2>
+            <div class="seg" role="group" aria-label="常用組合">
+              <button data-pre="25,5">25／5</button><button data-pre="50,10">50／10</button
+              ><button data-pre="15,3">15／3</button>
+            </div>
+            <div class="nums">
+              <label>專心（分）<input id="tfocus" type="number" min="1" max="180" /></label
+              ><label>短休息<input id="tshort" type="number" min="1" max="60" /></label
+              ><label>長休息<input id="tlong" type="number" min="1" max="90" /></label
+              ><label>幾輪後長休<input id="tevery" type="number" min="2" max="8" /></label>
+            </div>
+            <h2>背景聲音</h2>
+            <div class="seg" id="famb" role="group" aria-label="背景聲音"></div>
+          </div>
+          <div>
+            <h2>這一週</h2>
+            <div id="fweek"></div>
+            <p class="note" id="fsum"></p>
+          </div>
+        </div>
+      </section>
+      <section id="tab-fish" hidden>
+        <div class="scene" id="fishsc"></div>
+        <div class="cast">
+          <button class="pri" id="cast">拋竿</button>
+          <p id="fmsg" role="status"></p>
+        </div>
+        <div id="reel" hidden>
+          <div class="track"><i id="rzone"></i><u id="rpin"></u></div>
+          <p class="note" id="rhit"></p>
+        </div>
+        <h2>魚簍</h2>
+        <div class="cards" id="bag"></div>
+        <h2>圖鑑 <span class="note" id="dexn"></span></h2>
+        <div class="cards" id="dex"></div>
+      </section>
+      <section id="tab-home" hidden>
+        <div class="scene" id="room"></div>
+        <p class="note" id="rtip">
+          點下面的動物就會到牠家。也可以把動物拎起來，帶去想互動的家具。手機要按住一下再拖。家具也能拖。
+        </p>
+        <div id="ptools" hidden>
+          <b id="selname"></b><button class="gh" id="stash">收起來</button>
+        </div>
+        <div id="who" role="group" aria-label="選一隻動物"></div>
+        <div class="hbox">
+          <div class="pcard" id="pcard">
+            <div id="face"></div>
+            <input id="pname" class="inp" aria-label="動物的名字" maxlength="8" />
+            <div id="pinfo"></div>
+            <div id="coats" role="group" aria-label="毛色"></div>
+          </div>
+          <div>
+            <h2 id="mealh"></h2>
+            <div class="cards" id="meals"></div>
+            <p style="margin: 12px 0 28px"><button class="gh" id="pfeed"></button></p>
+            <h2>餵牠吃點心</h2>
+            <p class="note" id="bagtip">
+              點心在打字、專心、釣魚時隨機掉落，連續三次沒有，第四次一定有。吃什麼，就會長出什麼超能力。
+            </p>
+            <div class="cards" id="snacks"></div>
+            <h2 style="margin-top: 28px">變身圖鑑 <span class="note" id="formn"></span></h2>
+            <div class="cards forms" id="forms"></div>
+          </div>
+        </div>
+        <h2 style="margin-top: 36px">明信片 <span class="note" id="postn"></span></h2>
+        <p class="note" id="posttip"></p>
+        <div id="posts"></div>
+        <div class="row between" style="margin-top: 36px">
+          <h2>商店</h2>
+          <div class="seg" role="group" aria-label="商品分類">
+            <button data-shop="pal">新朋友</button><button data-shop="item">家具</button
+            ><button data-shop="wall">牆面</button>
+          </div>
+        </div>
+        <div class="cards" id="shop"></div>
+        <h2 style="margin-top: 36px">成就 <span class="note" id="badgen"></span></h2>
+        <div id="badges"></div>
+      </section>
+    </main>
+    <div id="toast" role="status" hidden></div>
+    <dialog id="sdlg" aria-label="聲音設定">
+      <h2>聲音</h2>
+      <label>音量<input type="range" id="vv" min="0" max="100" /></label
+      ><label class="ck"><input type="checkbox" id="vk" />打字聲</label
+      ><label class="ck"><input type="checkbox" id="vc" />動物叫聲</label>
+      <div class="row">
+        <button class="gh" id="vtest">叫一聲</button><button class="pri" id="vclose">好了</button>
+      </div>
+    </dialog>
+    <section id="mini" aria-label="小視窗">
+      <button id="mpet" aria-label="叫牠一聲"></button>
+      <p class="note" id="mph"></p>
+      <div id="mt" role="timer"></div>
+      <div class="mrow">
+        <button class="pri" id="mgo"></button><button class="gh" id="mbig">放大</button>
+      </div>
+    </section>
+    <dialog id="hi" aria-label="初次見面">
+      <div id="hiart"></div>
+      <h2>有一隻小貓想跟你一起練習</h2>
+      <p>你打字、專心，牠就會長大。先送你 40 條小魚乾和三份點心。</p>
+      <div id="hicoat" role="group" aria-label="毛色"></div>
+      <label class="note" for="hiname">幫牠取個名字</label>
+      <input id="hiname" class="inp" maxlength="8" autocomplete="off" />
+      <div class="hirow">
+        <button class="pri" data-lv="road">我剛開始學盲打</button
+        ><button class="gh" data-lv="text">我會打，直接開始</button>
+      </div>
+    </dialog>
+    <dialog id="evo" aria-label="長大了">
+      <div id="evoart"></div>
+      <h2 id="evot"></h2>
+      <p id="evop"></p>
+      <p id="evon" class="note"></p>
+      <button class="pri" id="evoc">好耶</button>
+    </dialog>
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>

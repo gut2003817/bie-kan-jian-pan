@@ -1,0 +1,14 @@
+動物叫聲來自 ESC-50 資料集收錄的 Freesound 錄音，每一段的原作者都以 CC0 釋出（可自由使用）。
+這裡做過裁切、淡入淡出、音量調整與轉檔。以下為資料集標示的來源：
+
+- [3-155312-A.ogg]: clip derived from Dog Barking (http://www.freesound.org/people/Jace/sounds/155312/) by Jace [CC0]
+- [4-192236-A.ogg]: clip derived from Miniature Dachshund Bark - Indoors.wav (http://www.freesound.org/people/Ligidium/sounds/192236/) by Ligidium [CC0]
+- [3-257858-A.ogg]: clip derived from Pig_Grunts_Snorts_Breathing_Hackney_City_Farm.wav (http://www.freesound.org/people/tompallant/sounds/257858/) by tompallant [CC0]
+- [5-187201-B.ogg]: clip derived from file0306_pond_frog_bird_3.wav (http://www.freesound.org/people/maphill/sounds/187201/) by maphill [CC0]
+- [2-110010-A.ogg]: clip derived from cat meow II (http://www.freesound.org/people/tuberatanka/sounds/110010/) by tuberatanka [CC0]
+- [2-110011-A.ogg]: clip derived from cat meow (http://www.freesound.org/people/tuberatanka/sounds/110011/) by tuberatanka [CC0]
+- [5-214759-B.ogg]: clip derived from Cat meowing x5 (http://www.freesound.org/people/peridactyloptrix/sounds/214759/) by peridactyloptrix [CC0]
+- [5-256452-A.ogg]: clip derived from Cat meow (http://www.freesound.org/people/philsapphire/sounds/256452/) by philsapphire [CC0]
+- [3-171281-A.ogg]: clip derived from hen and rooster (http://www.freesound.org/people/signorvaso/sounds/171281/) by signorvaso [CC0]
+- [4-232495-A.ogg]: clip derived from Polish hen cackling.wav (http://www.freesound.org/people/eksaa/sounds/232495/) by eksaa [CC0]
+- [2-122616-A.ogg]: clip derived from Song thrush (pevchiy drozd) (http://www.freesound.org/people/urupin/sounds/122616/) by urupin [CC0]

@@ -54,4 +54,9 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m "每日文章 $(TZ=Asia/Taipei date +%F)"
-          git push
+          # 剛好有人同時推了新程式時，先接到最新的後面再試
+          for i in 1 2 3; do
+            git push && exit 0
+            git pull --rebase
+          done
+          exit 1

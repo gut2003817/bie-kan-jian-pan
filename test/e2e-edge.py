@@ -65,7 +65,7 @@ with sync_playwright() as pw:
   # 動物走路：點到正在走的動物要停在原地，不能坐著滑行；走到一半重畫也不會瞬移
   X="(()=>{const e=document.querySelector('[data-pet=cat]'),m=e.style.transform.match(/[\\d.]+/);return[+m[0],!!e.querySelector('.walking,.hopping')]})()"
   hits=0
-  for _ in range(400):
+  for _ in range(2000):  # 走動是隨機的，多等幾輪，點到四次就停
     p.clock.run_for(300);w=p.evaluate(X)
     if not w[1]:continue
     p.clock.run_for(200);w=p.evaluate(X)

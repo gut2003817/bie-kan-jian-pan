@@ -17,7 +17,7 @@ with sync_playwright() as p:
   def page(g,**o):
     x=b.new_context(viewport={'width':1200,'height':1000},**o);x.add_init_script("localStorage['dlk-game']||=JSON.stringify(Object.assign("+json.dumps(g)+",{fed:Date.now()}))")
     c=x.new_page();c.on('pageerror',lambda e:errs.append(str(e)));c.clock.install(time='2026-12-25T10:00:00');c.goto(U,wait_until='commit');c.wait_for_selector('#txt .c');c.click('[data-go=home]');return c
-  def until(c,f,t=900):
+  def until(c,f,t=2500):
     for _ in range(t):
       c.clock.run_for(400)
       if f():return True

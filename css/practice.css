@@ -149,6 +149,9 @@ button {
   margin: 8px 0 0;
   font-size: 14px;
 }
+#credit a {
+  color: inherit;
+}
 #txt {
   font-size: clamp(23px, 2.7vw, 30px);
   line-height: 1.85;

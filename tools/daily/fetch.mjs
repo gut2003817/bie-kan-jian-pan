@@ -77,8 +77,9 @@ async function get(u) {
   return new TextDecoder('utf-8').decode(Buffer.concat(parts));
 }
 const now = Date.now(),
-  today = toDay(new Date(now).toISOString()),
-  oldest = toDay(new Date(now - 60 * 864e5).toISOString());
+  tw = (t) => new Date(t + 8 * 36e5).toISOString().slice(0, 10), // 台灣的日期
+  today = tw(now),
+  oldest = tw(now - 60 * 864e5);
 let past = [];
 try {
   past = mendNews(JSON.parse(fs.readFileSync(new URL('daily/latest.json', root))));

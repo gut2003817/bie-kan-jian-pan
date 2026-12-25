@@ -97,6 +97,10 @@ with sync_playwright() as pw:
   old={'v':1,'t':1,'coin':300,'bait':7,'gift':True,'name':'雲朵','own':['window','sofa'],'pals':[],'tank':[],'dex':{'carp':{'n':1,'max':'<img src=x>'}}}
   x=ctx("(()=>{const D={'data/users/u/lists/save/main':"+json.dumps(old)+"};window.D=D;const doc=k=>({get:()=>new Promise(r=>setTimeout(()=>r({exists:k in D,data:()=>D[k],metadata:{fromCache:false}}),3000)),set:async v=>{D[k]=JSON.parse(JSON.stringify(v))}});const db={doc,collection:b=>({doc:i=>doc(b+'/'+i),orderBy:()=>({limit:()=>({get:async()=>({docs:[],metadata:{fromCache:false}})})})})};window.claude={use:async n=>n==='db'?db:n==='user'?{id:async()=>'u'}:null}})()")
   p=x.new_page();p.on('pageerror',lambda e:errs.append(str(e)));p.clock.install(time='2026-12-24T14:00:00+08:00');p.goto(U,wait_until='commit');p.wait_for_selector('#txt .c');article(p);p.clock.run_for(9000)
+  # 雲端回應後還要合併再寫回，中間有真的非同步步驟，假時鐘一次跑完可能會錯過，所以分段等
+  for _ in range(30):
+    if p.evaluate("D['data/users/u/lists/save/main'].coin")==game(p)['coin']:break
+    p.clock.run_for(1000);p.wait_for_timeout(50)
   ok('等雲端時打的那篇算進舊進度，不重發新手禮',game(p)['coin'] in(321,336) and game(p)['bait']==8 and game(p)['name']=='雲朵' and p.evaluate("D['data/users/u/lists/save/main'].coin")==game(p)['coin'],game(p));p.click('[data-go=fish]');ok('雲端資料裡的標籤不會變成網頁元素',p.locator('#dex img').count()==0);x.close()
   # 減少動態效果
   x=ctx(reduced_motion='reduce');p=page(x);p.click('[data-go=home]');a0=p.evaluate("document.querySelector('[data-pet=cat]').style.transform");p.clock.run_for(60000);ok('減少動態效果時動物不走動、沒有動畫',p.evaluate("document.querySelector('[data-pet=cat]').style.transform")==a0 and p.evaluate("document.getAnimations().length")==0);x.close()

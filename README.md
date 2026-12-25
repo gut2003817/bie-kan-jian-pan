@@ -154,7 +154,7 @@ python3 -m http.server 8000
 | `python3 test/e2e-room.py` | 坐墊、魚缸、拎起動物、個性差異、八個小窩各跑四分鐘 | 35 項檢查通過 |
 | `python3 test/e2e-timed.py` | 限時測驗的計時、計分、長文接續、輸入法、手機寬度 | 21 項檢查通過 |
 
-瀏覽器測試需要 `pip install playwright` 和 Chrome。Chrome 不在 `/usr/bin/google-chrome` 時，用環境變數 `CHROME` 指定路徑。CI 設定寫好了，但還沒有在 GitHub 上跑過。
+瀏覽器測試需要 `pip install playwright` 和 Chrome。Chrome 不在 `/usr/bin/google-chrome` 時，用環境變數 `CHROME` 指定路徑。推上 GitHub 時會自動跑一次。
 
 內建 50 篇中文（每篇 94 到 114 字，含標點）、36 篇英文（每篇約 50 到 62 個字），以及 279 個英文單字。
 

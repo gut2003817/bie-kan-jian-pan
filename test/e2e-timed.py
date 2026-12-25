@@ -20,6 +20,13 @@ with sync_playwright() as pw:
   runs=lambda p:json.loads(p.evaluate("localStorage['dlk-runs']||'[]'"))
   p=page({'lang':'zh','mode':'text','hint':2});p.click('[data-mode=timed]');p.click('[data-tmin="1"]')
   ok('選得到三篇長文和短文連打',p.locator('#pick option').all_inner_texts()==['貓的值班日誌','不看鍵盤這件事','慢四分鐘的車站','短文連打'],p.locator('#pick option').all_inner_texts())
+  POS="()=>[document.getElementById('txt').getBoundingClientRect().left,...[...document.querySelectorAll('#txt [data-i]')].slice(0,60).map(e=>e.getBoundingClientRect().left)]"
+  for lang in('en','zh'):
+    p.click(f'[data-lang={lang}]');p.wait_for_timeout(300);z=p.evaluate(POS);far=0
+    for _ in range(30):
+      p.evaluate(TYPE,[1,[]]);p.wait_for_timeout(40);far=max([far]+[abs(a-b) for a,b in zip(z,p.evaluate(POS))])
+    ok(f'打字時文章不會左右晃（{lang}）',far<.5 and p.evaluate("getComputedStyle(document.getElementById('txt')).animationName")=='none',far)
+    p.keyboard.press('Escape');p.click('[data-mode=timed]')
   p.clock.run_for(30000);ok('還沒按鍵之前不計時','1 分鐘' in p.inner_text('#ti') and p.is_hidden('#stop'))
   p.evaluate(TYPE,[40,[3,10,11]]);p.clock.run_for(30000);p.evaluate(TYPE,[20,[]]);ok('進行中看得到剩餘時間和字數','剩 0:30' in p.inner_text('#ti') or '剩 00:30' in p.inner_text('#ti'),p.inner_text('#ti'));p.clock.run_for(400);print('  ',p.inner_text('#live'));p.screenshot(path='/tmp/t1.png')
   p.clock.run_for(24000);p.evaluate(TYPE,[2,[]]);p.clock.run_for(6000);ok('時間到馬上停，字打到一半也不等',p.is_visible('#res'))

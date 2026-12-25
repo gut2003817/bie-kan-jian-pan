@@ -170,7 +170,8 @@ button {
 #txt .c {
   box-shadow: inset 0 -3px var(--or);
   color: var(--ink);
-  font-weight: 600;
+  /* 用描邊加粗，字寬不變，才不會推擠旁邊的字 */
+  -webkit-text-stroke: 0.6px currentColor;
 }
 #zy {
   display: flex;
@@ -438,7 +439,7 @@ footer {
 #timed[hidden] {
   display: none;
 }
-#txt.roll {
+#txt.long {
   position: relative;
   height: calc(1.85em * 4.2);
   overflow: hidden;
@@ -446,7 +447,7 @@ footer {
   -webkit-mask-image: linear-gradient(#000 82%, transparent);
   mask-image: linear-gradient(#000 82%, transparent);
 }
-#txt.en.roll {
+#txt.en.long {
   height: calc(1.65em * 4.6);
 }
 #stop {
@@ -490,7 +491,7 @@ footer {
   font-variant-numeric: tabular-nums;
 }
 @media (prefers-reduced-motion: reduce) {
-  #txt.roll {
+  #txt.long {
     scroll-behavior: auto;
   }
 }

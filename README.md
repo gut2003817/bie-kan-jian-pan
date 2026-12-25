@@ -152,7 +152,7 @@ python3 -m http.server 8000
 | `python3 test/e2e.py` | 主要流程、長大與變身、音檔能否播放、手機版寬度 | 跑完，沒有頁面錯誤 |
 | `python3 test/e2e-edge.py` | 計時中途切換、多分頁、壞存檔、觸控、鍵盤、動物走路 | 37 項檢查通過 |
 | `python3 test/e2e-room.py` | 坐墊、魚缸、拎起動物、個性差異、八個小窩各跑四分鐘 | 35 項檢查通過 |
-| `python3 test/e2e-timed.py` | 限時測驗的計時、計分、長文接續、輸入法、手機寬度 | 21 項檢查通過 |
+| `python3 test/e2e-timed.py` | 限時測驗的計時、計分、長文接續、輸入法、手機寬度 | 23 項檢查通過 |
 
 瀏覽器測試需要 `pip install playwright` 和 Chrome。Chrome 不在 `/usr/bin/google-chrome` 時，用環境變數 `CHROME` 指定路徑。推上 GitHub 時會自動跑一次。
 

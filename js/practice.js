@@ -241,7 +241,7 @@ function load() {
   run = new Ty.Run(u);
   const im = cfg.ime && L === 'zh' && !['keys', 'road'].includes(cfg.mode);
   $('ime').hidden = !im;
-  $('txt').className = L + (src === 'timed' ? ' roll' : '');
+  $('txt').className = L + (src === 'timed' ? ' long' : '');
   $('txt').innerHTML = spans(u, 0);
   SP = [...$('txt').querySelectorAll('[data-i]')];
   $('ti').textContent = src === 'timed' ? `${title}　${cfg.tmin} 分鐘` : title;

@@ -40,7 +40,12 @@ with sync_playwright() as pw:
   p=page({'lang':'zh','mode':'timed','hint':2,'tmin':10});box=p.locator('#txt').bounding_box()
   for _ in range(9):p.evaluate(TYPE,[300,[]]);p.clock.run_for(65000)
   L=p.evaluate("[...document.querySelectorAll('#txt [data-i]')].length");i=int(p.get_attribute('#txt .c','data-i'));ok('打了 2700 字，後面還有至少 150 字',i==2700 and L-i>=150,(i,L))
-  c=p.locator('#txt .c').bounding_box();p.wait_for_timeout(400);c=p.locator('#txt .c').bounding_box();t=p.locator('#txt').bounding_box();ok('現在這行一直看得到，版面不會越長越高',t['y']<=c['y'] and c['y']+c['height']<=t['y']+t['height'] and abs(t['height']-box['height'])<2,(c,t));p.screenshot(path='/tmp/t3.png')
+  t=p.locator('#txt').bounding_box()
+  for _ in range(40):  # 平滑捲動要一點時間，機器慢時更久
+    c=p.locator('#txt .c').bounding_box()
+    if t['y']<=c['y'] and c['y']+c['height']<=t['y']+t['height']:break
+    p.wait_for_timeout(100)
+  ok('現在這行一直看得到，版面不會越長越高',t['y']<=c['y'] and c['y']+c['height']<=t['y']+t['height'] and abs(t['height']-box['height'])<2,(c,t));p.screenshot(path='/tmp/t3.png')
   p.clock.run_for(20000);ok('十分鐘到才停',p.is_visible('#res') and nums(p)[0]==2700 and nums(p)[2]==270,nums(p));ok('每分鐘的長條圖有十根',p.locator('.pace i').count()==10)
   g=json.loads(p.evaluate("localStorage['dlk-game']"));ok('獎勵有上限',0<g['coin']<=520 and g['bait']<=5,(g['coin'],g['bait']));p.wait_for_timeout(200);p.screenshot(path='/tmp/t4.png',full_page=True);p.context.close()
   # 英文

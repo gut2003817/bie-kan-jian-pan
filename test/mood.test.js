@@ -25,7 +25,7 @@ test('台詞：八種動物每個主題都有，填完沒有空格', () => {
       cards: { 'jiufen-d': { at: at(14), k: 'cat', st: 1, f: '' } },
       focus: [{ at: at(12), min: 25 }],
     }),
-    f = { ...M.facts(s, [run(at(14))], at(15)), host: '墨墨', scene: '客廳' };
+    f = { ...M.facts(s, [run(at(14))], at(15)), host: '墨墨', scene: '客廳', pal: '啾啾' };
   A.equal(all.length, 8);
   for (const k of all) {
     A.ok(NATURE[k]);

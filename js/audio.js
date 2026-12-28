@@ -74,17 +74,19 @@ function puff(t, d, v, freq, q = 1, type = 'bandpass') {
 const CLIPS = {
   cat: ['cat1', 'cat2', 'cat3', 'cat4', 'cat5'],
   shiba: ['shiba1', 'shiba2', 'shiba3'],
-  chick: ['chick1', 'chick2'],
+  chick: ['chick1', 'chick2', 'chick3', 'chick4'],
   pig: ['pig1', 'pig2'],
   bird: ['bird1', 'bird2'],
   frog: ['frog1'],
 };
 const SPEED = {
   cat: [1.34, 1.15, 1],
-  chick: [1.75, 1.45, 1.2],
+  chick: [1.06, 1, 0.92], // 本來就是小雞的錄音，不用再加快
   frog: [1.25, 1.1, 1],
   bird: [1.2, 1.1, 1],
 };
+// 小雞的叫聲又高又尖，同樣的音量聽起來比較刺耳，放小聲一點
+const GAIN = { chick: 0.24 };
 const cache = {};
 const clip = (f) =>
   (cache[f] ??= fetch(`./audio/${f}.mp3`)
@@ -120,7 +122,7 @@ export async function voice(p = pal, loud = 1) {
     s.buffer = b;
     s.playbackRate.value =
       (SPEED[p.k] || [1.3, 1.13, 1])[Math.min(2, p.st)] * (0.96 + Math.random() * 0.08);
-    g.gain.value = 0.55 * loud;
+    g.gain.value = (GAIN[p.k] || 0.55) * loud;
     s.connect(g).connect(master);
     s.start();
   }

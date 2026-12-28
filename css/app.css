@@ -1763,6 +1763,21 @@ body.mini #mini {
   font-size: 15px;
   pointer-events: none;
 }
+#bell {
+  position: absolute;
+  right: 12px;
+  top: 8px;
+  min-height: 36px;
+  background: #fbf8f0e6;
+  color: #1d1c1b;
+  border: 0;
+  border-radius: 99px;
+  padding: 4px 16px;
+  font-size: 15px;
+}
+#bell:disabled {
+  opacity: 0.45;
+}
 #room.swap svg {
   animation: swap 0.45s ease-out;
 }

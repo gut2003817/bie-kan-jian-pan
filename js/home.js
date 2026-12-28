@@ -30,7 +30,12 @@ let sel = '',
   pokes = {},
   first = true,
   scene = '', // 現在在誰家
-  guests = [], // 今天來玩的
+  guests = [], // 現在來玩的
+  stay = {}, // 客人玩到什麼時候
+  slot = {}, // 站在前後第幾排
+  met = {}, // 上一次身邊有朋友是什麼時候
+  after = {}, // 走到之後要做什麼：hi 打招呼、bye 離開、by 陪在誰旁邊
+  nextVisit = 0,
   curio = '', // 剛擺出來的新家具，大家會想去看
   moved = false,
   talked = 0,
@@ -72,18 +77,30 @@ const SEAT = {
   window: [{ x: 0, y: 44, pose: 'back' }],
 };
 // 座位現在在房間的哪裡。旁邊的座位如果超出牆邊，就換到另一側
-const seatAt = ({ id, i }) => {
+const seatAt = ({ id, i, c }) => {
   const p = xy(id),
     s = SEAT[id][i];
   if (!p) return null;
-  const dx = p[0] + s.x > 955 || p[0] + s.x < 45 ? -s.x : s.x;
+  let dx = p[0] + s.x > 955 || p[0] + s.x < 45 ? -s.x : s.x;
+  // c 是窩在旁邊的位子：緊靠著原本那一隻，臉朝向牠
+  if (c) {
+    const d = p[0] + dx > 880 ? -NEAR : NEAR;
+    return [(p[0] + dx + d) / 10, F - 5 + s.y, d < 0 ? 1 : -1];
+  }
   // hang 是吊在半空中的家具，座位跟著它上下
   return [(p[0] + dx) / 10, s.hang ? p[1] + s.hang : F - 6 + s.y, dx < 0 ? 1 : -1];
 };
+// 睡覺和趴著的位子都可以多窩一隻
+const NEAR = 50,
+  cozy = (s) => s.pose === 'sleep' || s.pose === 'flop',
+  same = (a, b) => !!a && !!b && a.id === b.id && a.i === b.i && !a.c === !b.c,
+  // 這張床上已經有誰躺好了，可以去窩在旁邊
+  host = (id, i, me) =>
+    crew().find((o) => o !== me && same(on[o], { id, i }) && !goal[o] && cozy(SEAT[id][i]));
 // 這件家具在現在這個小窩裡，而且有擺出來
 const here = (id) => G.ITEMS[id].s === scene && !!game().room[id];
 const crew = () => [scene, ...guests].filter((k) => Z.home(game()).includes(k));
-// 走進某隻動物的家：主人一定在，你帶出門的那隻會跟來，再隨機來一兩個客人
+// 走進某隻動物的家：一開始只有主人在。朋友過一陣子才會自己來串門子
 function visit(k) {
   scene = k;
   sel = '';
@@ -91,17 +108,123 @@ function visit(k) {
   for (const o in on) delete on[o];
   for (const o in goal) delete goal[o];
   for (const o in yy) delete yy[o];
-  const L = Z.home(game())
-      .filter((o) => o !== k)
-      .sort(() => Math.random() - 0.5),
-    b = game().buddy;
-  guests = [...(b !== k ? [b] : []), ...L.filter((o) => o !== b)].slice(0, k === 'cat' ? 3 : 2);
-  [k, ...guests].forEach((o, i) => {
-    pos[o] = [46, 24, 72, 88][i] + Math.random() * 6 - 3;
-    mode[o] = 'sit';
-    act[o] = '';
-    busy[o] = 0;
-  });
+  for (const L of [stay, slot, met, after]) for (const o in L) delete L[o];
+  guests = [];
+  nextVisit = Date.now() + 25000 + Math.random() * 45000;
+  slot[k] = 0;
+  pos[k] = 46 + Math.random() * 6 - 3;
+  mode[k] = 'sit';
+  act[k] = '';
+  busy[k] = 0;
+}
+const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches,
+  most = () => (scene === 'cat' ? 3 : 2),
+  away = () => Z.home(game()).filter((k) => !crew().includes(k));
+// 有朋友來敲門：從畫面外走進來，先跟主人打招呼
+function arrive(k, ask) {
+  if (!k || guests.length >= most()) return;
+  const left = Math.random() < 0.5,
+    used = crew().map((o) => slot[o]);
+  for (const o in stay) if (ask) stay[o] = Math.max(stay[o], Date.now() + 90000);
+  for (const L of [on, goal, yy, feel]) delete L[k];
+  guests.push(k);
+  slot[k] = [0, 1, 2, 3].find((n) => !used.includes(n));
+  stay[k] = Date.now() + 120000 + Math.random() * 120000;
+  nextVisit = Date.now() + 70000 + Math.random() * 110000;
+  met[k] = met[scene] = Date.now();
+  busy[k] = 0;
+  act[k] = '';
+  mode[k] = 'sit';
+  pos[k] = still() ? spot(left ? 14 : 86, k) : left ? -7 : 107;
+  dir[k] = left ? 1 : -1;
+  draw();
+  snd.pop();
+  if (still()) return;
+  after[k] = { hi: 1 };
+  walk(k, spot(Math.max(12, Math.min(88, pos[scene] + (left ? -13 : 13))), k));
+}
+// 玩夠了就回家，走出畫面才消失
+function depart(k) {
+  if (still()) return gone(k);
+  speak(k, null, 'bye');
+  after[k] = { bye: 1 };
+  walk(k, pos[k] < 50 ? -8 : 108);
+}
+function gone(k) {
+  guests = guests.filter((o) => o !== k);
+  for (const L of [on, goal, yy, stay, slot, met, after]) delete L[k];
+  draw();
+}
+// 找一個不會踩到別人的位置，離想去的地方最近
+function spot(x, me) {
+  const L = crew()
+    .filter((o) => o !== me)
+    .map((o) => goal[o]?.to ?? pos[o]);
+  for (let d = 0; d < 60; d += 2)
+    for (const t of [x + d, x - d])
+      if (t >= 6 && t <= 94 && L.every((o) => Math.abs(o - t) >= 7)) return t;
+  return x;
+}
+// 落單太久的，會去找朋友：床邊有位子就一起窩，沒有就坐到旁邊
+function company(k) {
+  const L = crew().filter((o) => o !== k && !goal[o] && !after[o]);
+  L.sort((a, b) => Math.abs(pos[a] - pos[k]) - Math.abs(pos[b] - pos[k]));
+  for (const o of L) {
+    const q = on[o];
+    if (q && !q.c && cozy(SEAT[q.id][q.i]) && !taken(q.id, q.i, k, 1)) {
+      const seat = { id: q.id, i: q.i, c: 1 };
+      return (walk(k, seatAt(seat)[0], seat), true);
+    }
+  }
+  const o = L.find((x) => !on[x] || yy[x] > F - 60);
+  if (!o) return false;
+  after[k] = { by: o };
+  walk(k, spot(pos[o] + (pos[o] > pos[k] ? -9 : 9), k));
+  return true;
+}
+function hearts(k, o) {
+  for (const x of [k, o]) {
+    const e = petEl(x)?.querySelector('.emo');
+    if (e) e.innerHTML = `<g class="pop">${emote.happy}</g>`;
+    if (!(feel[x]?.until > Date.now() && feel[x].m === 'angry'))
+      feel[x] = {
+        m: moodOf(x).m === 'sleepy' ? 'sleepy' : 'happy',
+        why: `有${Z.nameOf(game(), x === k ? o : k)}陪在旁邊`,
+        until: Date.now() + 60000,
+      };
+    md[x] = feel[x].m;
+    met[x] = Date.now();
+  }
+}
+// 走到了：打招呼、離開、或在朋友旁邊坐下
+function reached(k) {
+  const a = after[k];
+  delete after[k];
+  if (!a) return rest(k, 2600);
+  if (a.bye) return gone(k);
+  const o = a.by || scene;
+  dir[k] = pos[o] > pos[k] ? 1 : -1;
+  if (!crew().includes(o)) return rest(k, 2600);
+  if (a.hi) {
+    pose(k, 'sit', '', 5000);
+    speak(k, null, 'visit');
+    met[k] = met[o] = Date.now();
+    // 主人醒著就轉過來迎接
+    if (!goal[o] && !on[o] && mode[o] !== 'sleep' && moodOf(o).m !== 'angry') {
+      dir[o] = -dir[k];
+      pose(o, 'sit', 'jump', 1500);
+    }
+    setTimeout(() => {
+      if (crew().includes(k) && crew().includes(o) && mode[o] !== 'sleep' && !held?.up)
+        speak(o, null, 'host', k);
+    }, 4700);
+    return;
+  }
+  // 朋友在睡就躺下來一起睡，不然就坐著陪牠
+  const low = ['sleep', 'flop'].includes(mode[o]);
+  pose(k, low ? mode[o] : 'sit', '', 14000 + Math.random() * 9000);
+  hearts(k, o);
+  speak(k, null, low ? 'cuddle' : '', o);
 }
 const cur = () => (Z.home(game()).includes(who) ? who : (who = game().buddy));
 const tell = (ev, got = []) =>
@@ -112,7 +235,7 @@ const moodOf = (k) => M.mood(k, game(), F0 || now0(), Date.now(), feel[k]);
 const pic = (k, o = {}) =>
   animal(k, { coat: game().coat, z: Z.one(game(), k), mood: moodOf(k).m, ...o });
 const body = (k) => pic(k, { pose: mode[k] || 'sit', act: act[k] });
-const row = (k) => F + 26 + (Math.max(0, crew().indexOf(k)) % 3) * 22;
+const row = (k) => F + 26 + ((slot[k] || 0) % 3) * 22;
 const place = (k) =>
   `translate(${((pos[k] / 100) * W).toFixed(1)}px,${(yy[k] ?? row(k)).toFixed(1)}px)`;
 // 坐在家具上的，位置永遠跟著家具
@@ -171,7 +294,7 @@ function render() {
       .map(petG)
       .join(
         '',
-      )}</g>${inside ? '' : Y.dusk(hr) + glow(hr)}<g id="fx"></g></svg><b id="rname">${E(Z.nameOf(s, scene))}的${Y.HOMES[scene]}</b>`;
+      )}</g>${inside ? '' : Y.dusk(hr) + glow(hr)}<g id="fx"></g></svg><b id="rname">${E(Z.nameOf(s, scene))}的${Y.HOMES[scene]}</b>${away().length ? `<button id="bell" data-bell ${guests.length < most() ? '' : 'disabled'}>叫朋友來玩</button>` : ''}`;
   react();
   side();
   shopUi();
@@ -200,7 +323,7 @@ function side() {
     Z.home(s)
       .map(
         (p) =>
-          `<button data-who="${p}" aria-pressed="${p === k}"><svg viewBox="-50 -94 100 98" aria-hidden="true">${pic(p)}</svg><span>${E(Z.nameOf(s, p))}</span><small class="${s.buddy === p ? 'out' : ''}">${M.MOODS[moodOf(p).m]}${s.buddy === p ? '，陪你中' : ''}</small></button>`,
+          `<button data-who="${p}" aria-pressed="${p === k}"><svg viewBox="-50 -94 100 98" aria-hidden="true">${pic(p)}</svg><span>${E(Z.nameOf(s, p))}</span><small class="${s.buddy === p ? 'out' : ''}">${M.MOODS[moodOf(p).m]}${s.buddy === p ? '，陪你中' : ''}${guests.includes(p) ? '，來玩中' : ''}</small></button>`,
       )
       .join('') +
     Object.entries(G.PALS)
@@ -386,7 +509,7 @@ function step(t) {
     if (left < 0.15) {
       delete goal[k];
       if (g.seat) climb(k, g.seat);
-      else rest(k, 2600);
+      else reached(k);
     }
   }
   raf = run ? requestAnimationFrame(step) : 0;
@@ -397,6 +520,7 @@ const start = () => {
   raf = requestAnimationFrame(step);
 };
 function halt(k) {
+  delete after[k];
   const g = goal[k];
   if (!g) return;
   if (g.h) {
@@ -410,8 +534,8 @@ function halt(k) {
   const e = petEl(k);
   if (e) e.style.transform = place(k);
 }
-const taken = (id, i, me) =>
-  crew().some((o) => o !== me && [on[o], goal[o]?.seat].some((s) => s && s.id === id && s.i === i));
+const taken = (id, i, me, c) =>
+  crew().some((o) => o !== me && [on[o], goal[o]?.seat].some((s) => same(s, { id, i, c })));
 function hop(k, x1, y1, then, o = {}) {
   const y0 = yy[k] ?? row(k);
   goal[k] = {
@@ -433,7 +557,10 @@ function hop(k, x1, y1, then, o = {}) {
 // 走到家具旁邊之後，跳上去或坐到位子上
 function climb(k, seat) {
   const p = seatAt(seat);
-  if (!p || taken(seat.id, seat.i, k)) return rest(k, 1500);
+  if (!p || taken(seat.id, seat.i, k, seat.c)) return rest(k, 1500);
+  // 走過去的時候朋友已經起來了，那就直接睡牠的位子
+  if (seat.c && !host(seat.id, seat.i, k) && !taken(seat.id, seat.i, k))
+    seat = { id: seat.id, i: seat.i };
   const sit = () => {
     if (!seatAt(seat)) {
       delete yy[k];
@@ -445,7 +572,11 @@ function climb(k, seat) {
     petEl(k).style.transform = place(k);
     depth();
     seated(k);
-    if (Math.random() < 0.75) speak(k, seat);
+    const o = seat.c && host(seat.id, seat.i, k);
+    if (o) {
+      hearts(k, o);
+      speak(k, null, 'cuddle', o);
+    } else if (Math.random() < 0.75) speak(k, seat);
   };
   pose(k, 'sit');
   if (Math.abs(p[1] - (yy[k] ?? row(k))) > 34) hop(k, p[0], p[1], sit, { seat });
@@ -573,7 +704,10 @@ function wish(k) {
   for (const id in SEAT) {
     if (!here(id)) continue;
     SEAT[id].forEach((s, i) => {
-      if ((s.only && !s.only.includes(k)) || taken(id, i, k)) return;
+      if (s.only && !s.only.includes(k)) return;
+      if (host(id, i, k) && !taken(id, i, k, 1))
+        L.push([{ id, i, c: 1 }, m === 'sleepy' ? 12 : m === 'angry' ? 0 : 3]);
+      if (taken(id, i, k)) return;
       if (s.pose === 'dip' && !game().tank.length) return; // 沒有魚可以撈
       let w = 1;
       if (FAV[k].includes(id)) w += 3;
@@ -622,10 +756,27 @@ function puff(k) {
 }
 export function wander() {
   if (document.body.dataset.tab !== 'home' || document.hidden || drag || held?.up) return;
+  const late = Z.ripe(game(), Date.now());
+  if (late) {
+    setGame(late[0]);
+    draw();
+    return tell(late[1]);
+  }
   const now = Date.now(),
     all = crew(),
     P = all.filter((k) => k !== held?.k && !goal[k] && !(busy[k] > now));
   pulse();
+  // 誰身邊有朋友。一直沒有的，等一下會去找伴
+  for (const k of all)
+    if (all.length < 2 || all.some((o) => o !== k && !goal[o] && Math.abs(pos[o] - pos[k]) < 12))
+      met[k] = now;
+  if (now > nextVisit) {
+    nextVisit = now + 70000 + Math.random() * 110000;
+    const L = away();
+    if (guests.length < (L.length > 3 ? 2 : 1)) arrive(L[Math.floor(Math.random() * L.length)]);
+  }
+  const home = guests.find((k) => stay[k] < now && P.includes(k) && act[k] !== 'pet');
+  if (home) return depart(home);
   // 小動作做完，回到平常的樣子；坐在家具上的等一下再決定要不要離開
   for (const k of P) if (act[k] && !on[k]) rest(k);
   if (now - talked > 7000 && Math.random() < 0.45) {
@@ -641,7 +792,8 @@ export function wander() {
   const k = P[Math.floor(Math.random() * P.length)],
     m = moodOf(k).m,
     r = Math.random();
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return rest(k);
+  if (still()) return rest(k);
+  if (now - met[k] > 40000 && m !== 'angry' && company(k)) return;
   if (on[k] && r < 0.4) return seated(k, 6000);
   // 睡醒先伸懶腰
   if (!on[k] && mode[k] === 'sleep' && m !== 'sleepy') return pose(k, 'sit', 'stretch', 1500);
@@ -728,7 +880,7 @@ function stroke(k) {
   tell(ev);
 }
 // 說話：坐到家具旁邊時聊那件家具，其他時候聊今天發生的事
-function speak(k, seat, about = '') {
+function speak(k, seat, about = '', pal = '') {
   const s = game(),
     f = now0();
   let topic = about;
@@ -739,6 +891,7 @@ function speak(k, seat, about = '') {
   }
   if (!topic && k !== scene && Math.random() < 0.4) topic = 'visit';
   f.host = Z.nameOf(s, scene);
+  f.pal = pal ? Z.nameOf(s, pal) : '';
   f.scene = Y.HOMES[scene];
   bubble(k, M.line(k, s, f, Date.now(), { m: moodOf(k).m, feel: feel[k], topic }));
 }
@@ -843,15 +996,15 @@ function aim(k, x, y) {
         dy = p[1] - y;
       d = Math.hypot(dx, dy * 0.8);
       // 有別隻坐著也可以放，牠會讓位；旁邊有空位就先選空位
-      if (taken(id, i, k)) d += 30;
-      if (d < 125 && (!best || d < best.d)) best = { d, id, i };
+      const c = host(id, i, k) && !taken(id, i, k, 1) ? 1 : 0;
+      if (taken(id, i, k)) d += c ? 10 : 30;
+      if (d < 125 && (!best || d < best.d)) best = { d, id, i, c };
     });
   }
-  return best && { id: best.id, i: best.i };
+  return best && { id: best.id, i: best.i, ...(best.c && { c: 1 }) };
 }
 function mark2(seat) {
-  const same = held.seat?.id === seat?.id && held.seat?.i === seat?.i;
-  if (same) return;
+  if (held.seat ? same(held.seat, seat) : !seat) return;
   held.seat = seat;
   document
     .querySelectorAll('.it')
@@ -874,6 +1027,7 @@ function lift() {
   h.up = true;
   h.at = Date.now();
   yy[k] ??= row(k);
+  delete after[k];
   delete goal[k];
   delete on[k];
   react();
@@ -960,7 +1114,7 @@ function letGo(cancel) {
   redraw(k);
   if (seat) {
     for (const o of crew())
-      if (o !== k && [on[o], goal[o]?.seat].some((q) => q && q.id === seat.id && q.i === seat.i)) {
+      if (o !== k && [on[o], goal[o]?.seat].some((q) => same(q, seat))) {
         halt(o);
         walk(o, pos[o] > 50 ? pos[o] - 14 : pos[o] + 14);
       }
@@ -978,7 +1132,9 @@ function letGo(cancel) {
         land(() => {
           if (!on[k]) return;
           seated(k, 20000);
-          speak(k, seat);
+          const o = seat.c && host(seat.id, seat.i, k);
+          if (o) hearts(k, o);
+          speak(k, o ? null : seat, o ? 'cuddle' : '', o || '');
         })();
       },
       { seat, arc: 14 },
@@ -1226,6 +1382,10 @@ export function init(sayFn) {
     if (!b) return;
     const d = b.dataset,
       n = Date.now();
+    if ('bell' in d) {
+      const L = away();
+      arrive(L[Math.floor(Math.random() * L.length)], true);
+    }
     if (d.card) dispatchEvent(new CustomEvent('dlk:card', { detail: d.card }));
     if (d.who) {
       who = d.who;

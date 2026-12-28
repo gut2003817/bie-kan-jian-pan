@@ -182,3 +182,32 @@ test('隨便玩兩千步：數值都合法，存檔修補後不變', () => {
   A.deepEqual(G.mend(s, s.t).zoo, G.mend(G.mend(s, s.t), s.t).zoo);
   A.ok(Z.formsFound(s) > 3);
 });
+
+test('變身的提示說再吃幾份，照著吃就真的會變身，不管怎麼混著餵', () => {
+  const E = Object.keys(Z.POWERS);
+  for (let seed = 0; seed < 60; seed++) {
+    let s = fresh({ bag: Object.fromEntries(E.map((e) => [e, 30])) });
+    s = { ...s, zoo: { ...s.zoo, cat: { ...s.zoo.cat, xp: 140, en: {} } } };
+    for (let i = 0; !s.zoo.cat.forms.length; i++) {
+      A.ok(i < 10, '餵了十份還沒變身');
+      const left = +(/再吃 (\d+) 份/.exec(Z.hint(s.zoo.cat).text)?.[1] ?? 10);
+      A.equal(left, 10 - i);
+      [s] = Z.feedSnack(s, 'cat', seed ? E[(i * 7 + seed * (i + 1)) % 6] : E[i % 6], t0 + i);
+    }
+  }
+});
+test('舊規則卡住的動物，打開小窩就補上變身，而且只補一次', () => {
+  let s = fresh();
+  s = {
+    ...s,
+    zoo: {
+      ...s.zoo,
+      cat: { ...s.zoo.cat, xp: 300, en: { bolt: 3, star: 3, moon: 3, time: 3, wave: 2, leaf: 3 } },
+    },
+  };
+  const [n, ev] = Z.ripe(s, t0);
+  A.equal(n.zoo.cat.forms.length, 1);
+  A.ok(ev[0].first && ev[0].form === n.zoo.cat.form);
+  A.equal(Z.ripe(n, t0), null);
+  A.equal(Z.ripe(fresh(), t0), null);
+});

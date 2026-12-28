@@ -92,6 +92,16 @@ export const FORMS_ALL = Object.keys(ANIMALS).length * KEYS.length;
 
 const up = (s, now, o) => ({ ...s, ...o, t: Math.max(now, s.t + 1) });
 
+// 總共吃滿幾份點心就會第一次變身。以前還要求同一種滿 4 份，平均餵的人會一直卡在「再吃 1 份」
+const FIRST = 10;
+// 早就吃夠了卻還沒變身的（舊規則卡住的、兩台裝置合併出來的），補上
+export function ripe(s, now) {
+  for (const k of home(s)) {
+    const [zoo, ev] = gain(s, k, 0);
+    if (ev.some((e) => e.form)) return [up(s, now, { zoo }), ev];
+  }
+  return null;
+}
 // 給畫面用的下一步提示：還差什麼才會長大或變身
 export function hint(z) {
   const st = stage(z);
@@ -103,9 +113,9 @@ export function hint(z) {
   const t = top(z.en),
     n = z.en[t] || 0;
   if (st === 2) {
-    const need = Math.max(10 - total(z.en), 4 - n, 1);
+    const need = Math.max(FIRST - total(z.en), 1);
     return {
-      pct: Math.min(96, Math.min(total(z.en) / 10, n / 4) * 100),
+      pct: Math.min(96, (total(z.en) / FIRST) * 100),
       text: n
         ? `再吃 ${need} 份點心就會變身，現在最像${POWERS[t].n}系`
         : '吃點心累積能量，就會長出超能力',
@@ -117,7 +127,7 @@ export function hint(z) {
   return next
     ? {
         pct: ((z.en[next] || 0) / 8) * 100,
-        text: `${POWERS[next].snack}吃滿 8 份，會多一種${POWERS[next].n}系變身`,
+        text: `${POWERS[next].snack}吃滿 8 份，會多一種${POWERS[next].n}系變身（現在 ${z.en[next] || 0} 份）`,
       }
     : { pct: 100, text: '六種超能力都收集到了' };
 }
@@ -130,10 +140,12 @@ export function gain(s, k, xp, el) {
     ev = [];
   if (stage(n) > was) ev.push({ k, grow: stage(n) });
   if (stage(n) >= 2) {
-    const t = top(n.en);
+    // 一樣多的時候，算剛剛吃的那一種
+    const m = top(n.en),
+      t = el && n.en[el] === n.en[m] ? el : m;
     const add = n.forms.length
       ? KEYS.filter((e) => (n.en[e] || 0) >= 8 && !n.forms.includes(e))
-      : total(n.en) >= 10 && n.en[t] >= 4
+      : total(n.en) >= FIRST
         ? [t]
         : [];
     for (const e of add) {

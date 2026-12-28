@@ -74,7 +74,7 @@ function puff(t, d, v, freq, q = 1, type = 'bandpass') {
 const CLIPS = {
   cat: ['cat1', 'cat2', 'cat3', 'cat4', 'cat5'],
   shiba: ['shiba1', 'shiba2', 'shiba3'],
-  chick: ['chick1', 'chick2', 'chick3', 'chick4'],
+  chick: ['peep1', 'peep2', 'peep3', 'peep4'],
   pig: ['pig1', 'pig2'],
   bird: ['bird1', 'bird2'],
   frog: ['frog1'],

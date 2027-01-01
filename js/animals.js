@@ -26,6 +26,20 @@ const eyes = (x, y, c, z, r = 2.4) => {
   if (z === 'curious') return E + line(c, 1.4, `M${x - 2.5} ${y - 6.5}q2.500-2 5-.5`);
   return E;
 };
+// 側臉只看得到一隻眼睛，表情跟正面的用同一套名字
+const eye1 = (x, y, c, z, r = 2.3) => {
+  if (z === true) return line(c, 1.9, `M${x - 3} ${y}q3 2.600 6 0`);
+  if (z === 'happy') return line(c, 2.1, `M${x - 3} ${y + 1}q3-4 6 0`);
+  const s = z === 'excited' ? 1.25 : 1,
+    flat = { bored: 0.62, sleepy: 0.4, angry: 0.8 }[z] || 1,
+    lid = {
+      angry: `M${x - 3.5} ${y - 5}l7 2.800`,
+      bored: `M${x - 3} ${y - 1.4}h6`,
+      sleepy: `M${x - 3} ${y - 1.4}h6`,
+      curious: `M${x - 2.5} ${y - 6}q2.500-2 5-.5`,
+    }[z];
+  return `<g class="blink"><ellipse cx="${x}" cy="${y}" rx="${r * s}" ry="${r * 1.3 * s * flat}" fill="${c}"/><circle cx="${x + 0.8}" cy="${y - (flat < 1 ? 0 : 1.1)}" r=".8" fill="#fff"/></g>${lid ? line(c, 1.5, lid) : ''}`;
+};
 const cheeks = (x, y, c = '#f0917f') =>
   `<ellipse cx="${-x}" cy="${y}" rx="3" ry="1.800" fill="${c}" opacity=".55"/><ellipse cx="${x}" cy="${y}" rx="3" ry="1.800" fill="${c}" opacity=".55"/>`;
 
@@ -99,6 +113,16 @@ const KIND = {
     skull: `${line('#f0d264', 3.4, 'M-1-15q-6-9-12-10M1-15q-3-10-6-14M3-15q1-9 0-14')}<ellipse cy="-4" rx="14.500" ry="14" fill="#f0d264"/>`,
     face: (z) =>
       `${eyes(6.5, -6, D, z, 2.1)}<circle cx="-10" cy="1" r="3.800" fill="${OR}"/><circle cx="10" cy="1" r="3.800" fill="${OR}"/><path d="M-3.500-2Q0-5 3.500-2 3 4 0 6-3 4-3.500-2z" fill="#6d6b68"/>`,
+    // 走路專用的側面。鸚鵡站得斜挺，正面的臉配橫躺的身體會像頭黏在枕頭上
+    side: {
+      at: [10, -45],
+      tail: `<path d="M-9-20Q-24-14-38-7-36-4-32-4.500-17-7-4-12z" fill="#8f8e8b"/>${line('#b9b8b4', 1.4, 'M-12-14Q-23-10-33-6.500')}`,
+      // 腳趾朝前也朝後，踩在地上才站得穩
+      foot: (x) => line(OR, 3, `M${x}-12V-1.500M${x - 3.5}-1.500H${x + 4.5}`),
+      body: `<path d="M3-47Q-9-38-14-22-17-11-7-8 6-5 14-15 21-27 18-42z" fill="#b9b8b4"/><path d="M18-38Q21-26 14-15 10-10 4-8.500 12-22 11-36z" fill="#e6e4dd"/><path d="M2-38Q11-33 7-22 1-12-17-9-15-29 2-38z" fill="#8f8e8b"/>${line('#f6f3ec', 3, 'M4-31Q4-22-5-15')}`,
+      skull: `${line('#f0d264', 3.4, 'M1-15Q-4-22-13-23M3-16Q0-26-8-30M6-16Q6-25 1-32')}<path d="M10-3Q19-4 18 3 17 8 13.500 8.500 14 4 9 4z" fill="#6d6b68"/><ellipse cy="-4" rx="14" ry="13.500" fill="#f0d264"/>`,
+      face: (z) => `${eye1(6, -6, D, z)}<circle cx="0" cy="1.500" r="4.200" fill="${OR}"/>`,
+    },
   }),
 };
 
@@ -157,6 +181,7 @@ export function animal(
       [1.04, 1.04],
     ][st],
     back = pose === 'back',
+    side = pose === 'walk' && A.side,
     low = ['sleep', 'flop', 'dip'].includes(pose),
     shut =
       pose === 'sleep' || act === 'groom'
@@ -199,7 +224,9 @@ export function animal(
             : '';
   const body = {
     sit: `${wag(15, -8, tail)}${legs}<path d="M-18 ${A.two ? -3 : 0}Q-24-37 0-42 24-37 18 ${A.two ? -3 : 0}z" fill="${A.f}" stroke="${A.f}" stroke-width="3" stroke-linejoin="round"/>${A.belly === A.f ? '' : `<path d="M-10 ${A.two ? -4 : -1}Q-13-26 0-28 13-26 10 ${A.two ? -4 : -1}z" fill="${A.belly}"/>`}${A.wing ? `<path d="M-19-28q-7 10 1 18 5-8 3-18zM19-28q7 10-1 18-5-8-3-18z" fill="${A.wing}"/>` : line(D, 1.4, 'M-7-1v-7M7-1v-7').replace('/>', ' opacity=".28"/>')}`,
-    walk: `${wag(-22, -22, A.curl === 'thin' ? line(A.f, 3, 'M-24-22q-8-3-7-9 5-3 6 3') : A.curl ? line(A.f, 8, 'M-22-24q-13-4-8-14 8-3 8 5') : A.puff ? `<circle cx="-27" cy="-24" r="6" fill="${A.belly}"/>` : A.tail ? line(A.f, A.two ? 5 : 6, A.two ? 'M-20-22Q-34-18-42-12' : 'M-22-22Q-38-26-34-46') : '')}${A.two ? leg(-2, -10, OR, 3, 0, 'h4') + leg(6, -10, OR, 3, 1, 'h4') : leg(-17, -16, A.f, 7, 0) + leg(-8, -16, A.f, 7, 1) + leg(11, -16, A.f, 7, 1) + leg(20, -16, A.f, 7, 0)}<path d="M-25-18Q-26-35-8-35H13q14 0 13 17-2 7-26 7t-25-7z" fill="${A.f}"/>${A.wing ? `<path d="M-14-28q14-4 18 6-10 8-18-6z" fill="${A.wing}"/>` : ''}`,
+    walk: side
+      ? `${wag(-8, -15, side.tail)}<g class="lg">${side.foot(0)}</g><g class="lg b">${side.foot(2)}</g>${side.body}`
+      : `${wag(-22, -22, A.curl === 'thin' ? line(A.f, 3, 'M-24-22q-8-3-7-9 5-3 6 3') : A.curl ? line(A.f, 8, 'M-22-24q-13-4-8-14 8-3 8 5') : A.puff ? `<circle cx="-27" cy="-24" r="6" fill="${A.belly}"/>` : A.tail ? line(A.f, A.two ? 5 : 6, A.two ? 'M-20-22Q-34-18-42-12' : 'M-22-22Q-38-26-34-46') : '')}${A.two ? leg(-2, -10, OR, 3, 0, 'h4') + leg(6, -10, OR, 3, 1, 'h4') : leg(-17, -16, A.f, 7, 0) + leg(-8, -16, A.f, 7, 1) + leg(11, -16, A.f, 7, 1) + leg(20, -16, A.f, 7, 0)}<path d="M-25-18Q-26-35-8-35H13q14 0 13 17-2 7-26 7t-25-7z" fill="${A.f}"/>${A.wing ? `<path d="M-14-28q14-4 18 6-10 8-18-6z" fill="${A.wing}"/>` : ''}`,
     sleep: `<g class="breathe"><path d="M-33 0Q-38-29-5-30 28-30 31 0z" fill="${A.f}" stroke="${A.f}" stroke-width="3" stroke-linejoin="round"/></g>`,
     // 背對你：看不到肚子和臉，尾巴在最前面
     back: `${legs}<path d="M-18 ${A.two ? -3 : 0}Q-24-37 0-42 24-37 18 ${A.two ? -3 : 0}z" fill="${A.f}" stroke="${A.f}" stroke-width="3" stroke-linejoin="round"/>${A.wing ? `<path d="M-17-31q-9 14 9 28 5-14-1-28zM17-31q9 14-9 28-5-14 1-28z" fill="${A.wing}"/>` : ''}`,
@@ -210,7 +237,7 @@ export function animal(
       sit: [0, -47],
       back: [0, -48],
       study: [0, -47],
-      walk: [27, -35],
+      walk: side ? side.at : [27, -35],
       sleep: [17, -13],
       flop: [17, -14],
       dip: [24, -9],
@@ -220,7 +247,7 @@ export function animal(
       pose === 'study'
         ? '<g fill="none" stroke="#8f8b82" stroke-width="1.800"><circle cx="-6.500" cy="-4" r="6"/><circle cx="6.500" cy="-4" r="6"/></g>'
         : '';
-  const head = `<g transform="translate(${at[0] * b} ${at[1] * b}) scale(${h})"><g class="hd">${A.skull}${back ? '' : A.face(shut)}${A.top || ''}${glass}${el && !back ? mark(el, 0, k === 'capy' ? -15 : k === 'frog' ? -7 : -12, 0.62) : ''}</g></g>`,
+  const head = `<g transform="translate(${at[0] * b} ${at[1] * b}) scale(${h})"><g class="hd">${(side || A).skull}${back ? '' : (side || A).face(shut)}${A.top || ''}${glass}${el && !back ? mark(el, 0, k === 'capy' ? -15 : k === 'frog' ? -7 : -12, 0.62) : ''}</g></g>`,
     // 理毛的時候舉起一隻手
     paw =
       pose === 'dip'
@@ -232,7 +259,7 @@ export function animal(
     rear = !back
       ? ''
       : `<g transform="scale(${b})">${wag(0, -7, A.puff ? `<circle cx="0" cy="-9" r="7.500" fill="${A.belly}"/>` : A.curl === 'thin' ? line('#c97f7d', 2.6, 'M0-10q8-4 6-9-5-3-6 3 1 5 8 2') : A.curl ? line('#0000002e', 10, 'M0-9q15 0 12-13-8-6-11 2') + line('#dd9a5e', 7.5, 'M0-9q15 0 12-13-8-6-11 2') : A.tail ? line('#ffffff2e', A.two ? 7 : 8.5, A.two ? 'M0-8L2 3' : 'M2-6Q30 4 33-16') + line(A.two ? A.wing : A.f, A.two ? 6 : 6.5, A.two ? 'M0-8L2 3' : 'M2-6Q30 4 33-16') : '')}</g>`,
-    cls = `ani ${act ? 'a-' + act : ''} ${pose === 'walk' ? (['rabbit', 'frog'].includes(k) ? 'hopping' : 'walking') : ''}`;
+    cls = `ani ${act ? 'a-' + act : ''} ${pose === 'walk' ? (['rabbit', 'frog'].includes(k) ? 'hopping' : side ? 'walking waddle' : 'walking') : ''}`;
   if (!el)
     return `<g class="${cls}"><g transform="scale(${b})">${body}</g>${rear}${head}${paw}</g>`;
   const [glow, front] = aura(el);

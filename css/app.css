@@ -1322,6 +1322,53 @@ body.mini #mini {
 .hopping .lg.b {
   animation-delay: 0s;
 }
+/* 鸚鵡走路：左右腳輪流踩，踩下去的那步身體往那邊歪，頭往前點。腳貼地時往後滑、離地時才往前跨 */
+.walking.waddle {
+  animation: waddle 0.44s ease-in-out infinite;
+}
+@keyframes waddle {
+  0%,
+  100% {
+    transform: rotate(-4.5deg);
+  }
+  25%,
+  75% {
+    transform: translateY(-1.6px);
+  }
+  50% {
+    transform: rotate(4.5deg);
+  }
+}
+.waddle .lg {
+  animation: step 0.44s linear infinite;
+}
+.waddle .lg.b {
+  animation-delay: -0.22s;
+}
+@keyframes step {
+  0%,
+  100% {
+    transform: translate(6px, 0);
+  }
+  50% {
+    transform: translate(-6px, 0);
+  }
+  75% {
+    transform: translate(0, -5px);
+  }
+}
+.waddle .hd {
+  animation: peck 0.22s ease-in-out infinite;
+}
+@keyframes peck {
+  0%,
+  100% {
+    transform: translate(-1px, 0);
+  }
+  45% {
+    transform: translate(2.6px, 0.8px) rotate(4deg);
+  }
+}
 .tail {
   animation: wag 3.4s ease-in-out infinite;
 }

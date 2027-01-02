@@ -620,7 +620,12 @@ function react() {
   // 鏡子照得到站在前面的那隻
   const m = document.querySelector('[data-it=mirror] .refl'),
     f = at.find((k) => on[k].id === 'mirror');
-  if (m) m.innerHTML = f ? `<g transform="translate(0 -16) scale(-.92 .92)">${pic(f)}</g>` : '';
+  // 倒影比本尊遠，所以小一點、高一點，再往空的那一側靠
+  const lean = f && pos[f] * 10 > xy('mirror')[0] ? -6 : 6;
+  if (m)
+    m.innerHTML = f
+      ? `<g transform="translate(${lean} -24) scale(${-0.78 * (dir[f] || 1)} .78)">${pic(f)}</g>`
+      : '';
 }
 // 前後關係：站得越前面，畫得越後面
 function depth() {

@@ -420,7 +420,8 @@ export const YARD_SEATS = {
   ],
   swing: [{ x: 0, y: 0, hang: 52, pose: 'sit', act: 'groove', only: ['bird', 'chick', 'frog'] }],
   fruit: [{ x: -62, y: 18, pose: 'sit', act: 'eat' }],
-  mirror: [{ x: 0, y: 26, pose: 'back' }],
+  // 站偏一點，才不會用後腦勺擋住自己的倒影
+  mirror: [{ x: -44, y: 26, pose: 'back' }],
   bell: [{ x: -46, y: 38, pose: 'sit', act: 'bat' }],
 };
 

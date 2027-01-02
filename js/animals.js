@@ -113,6 +113,12 @@ const KIND = {
     skull: `${line('#f0d264', 3.4, 'M-1-15q-6-9-12-10M1-15q-3-10-6-14M3-15q1-9 0-14')}<ellipse cy="-4" rx="14.500" ry="14" fill="#f0d264"/>`,
     face: (z) =>
       `${eyes(6.5, -6, D, z, 2.1)}<circle cx="-10" cy="1" r="3.800" fill="${OR}"/><circle cx="10" cy="1" r="3.800" fill="${OR}"/><path d="M-3.500-2Q0-5 3.500-2 3 4 0 6-3 4-3.500-2z" fill="#6d6b68"/>`,
+    // 背面：冠羽長在後腦勺，要畫在頭的前面而且顏色深一點，不然會像光頭。脖子後面的灰毛把頭和身體接起來
+    rear: {
+      tail: `<path d="M-4.500-16L-3 4Q0 7.500 3 4L4.500-16z" fill="#8f8e8b"/>${line('#b9b8b4', 1.2, 'M0-10V2.500')}`,
+      body: `<path d="M-16-6Q-23-34-9-43H9Q23-34 16-6 9-1 0-1T-16-6z" fill="#b9b8b4"/><path d="M-12-36Q-25-20-10-5-3-3-1-9-1-27-12-36zM12-36Q25-20 10-5 3-3 1-9 1-27 12-36z" fill="#8f8e8b"/>${line('#f6f3ec', 2.8, 'M-14.500-25Q-16-16-10-9M14.500-25Q16-16 10-9')}`,
+      skull: `<ellipse cy="-4" rx="14.500" ry="14" fill="#f0d264"/><path d="M-13.500 2Q0 7 13.500 2 15 8 10 13H-10Q-15 8-13.500 2z" fill="#b9b8b4"/>${line('#deb545', 3.4, 'M-2-7Q-5-21-14-26M0-6Q-2-21-7-30M2-7Q4-20 2-30')}`,
+    },
     // 走路專用的側面。鸚鵡站得斜挺，正面的臉配橫躺的身體會像頭黏在枕頭上
     side: {
       at: [10, -45],
@@ -182,6 +188,7 @@ export function animal(
     ][st],
     back = pose === 'back',
     side = pose === 'walk' && A.side,
+    behind = back && A.rear,
     low = ['sleep', 'flop', 'dip'].includes(pose),
     shut =
       pose === 'sleep' || act === 'groom'
@@ -229,7 +236,9 @@ export function animal(
       : `${wag(-22, -22, A.curl === 'thin' ? line(A.f, 3, 'M-24-22q-8-3-7-9 5-3 6 3') : A.curl ? line(A.f, 8, 'M-22-24q-13-4-8-14 8-3 8 5') : A.puff ? `<circle cx="-27" cy="-24" r="6" fill="${A.belly}"/>` : A.tail ? line(A.f, A.two ? 5 : 6, A.two ? 'M-20-22Q-34-18-42-12' : 'M-22-22Q-38-26-34-46') : '')}${A.two ? leg(-2, -10, OR, 3, 0, 'h4') + leg(6, -10, OR, 3, 1, 'h4') : leg(-17, -16, A.f, 7, 0) + leg(-8, -16, A.f, 7, 1) + leg(11, -16, A.f, 7, 1) + leg(20, -16, A.f, 7, 0)}<path d="M-25-18Q-26-35-8-35H13q14 0 13 17-2 7-26 7t-25-7z" fill="${A.f}"/>${A.wing ? `<path d="M-14-28q14-4 18 6-10 8-18-6z" fill="${A.wing}"/>` : ''}`,
     sleep: `<g class="breathe"><path d="M-33 0Q-38-29-5-30 28-30 31 0z" fill="${A.f}" stroke="${A.f}" stroke-width="3" stroke-linejoin="round"/></g>`,
     // 背對你：看不到肚子和臉，尾巴在最前面
-    back: `${legs}<path d="M-18 ${A.two ? -3 : 0}Q-24-37 0-42 24-37 18 ${A.two ? -3 : 0}z" fill="${A.f}" stroke="${A.f}" stroke-width="3" stroke-linejoin="round"/>${A.wing ? `<path d="M-17-31q-9 14 9 28 5-14-1-28zM17-31q9 14-9 28-5-14 1-28z" fill="${A.wing}"/>` : ''}`,
+    back: behind
+      ? `${legs}${behind.body}`
+      : `${legs}<path d="M-18 ${A.two ? -3 : 0}Q-24-37 0-42 24-37 18 ${A.two ? -3 : 0}z" fill="${A.f}" stroke="${A.f}" stroke-width="3" stroke-linejoin="round"/>${A.wing ? `<path d="M-17-31q-9 14 9 28 5-14-1-28zM17-31q9 14-9 28-5-14 1-28z" fill="${A.wing}"/>` : ''}`,
     // 被拎著：身體拉長，四隻腳垂下來。鳥和小雞是兩隻腳加翅膀
     held: `${A.curl || A.puff || A.tail ? `<g class="tail" style="transform-origin:0px -16px">${A.puff ? `<circle cx="13" cy="-18" r="6" fill="${A.belly}"/>` : A.curl === 'thin' ? line(A.f, 3, 'M12-18q8 0 7 6-5 4-6-2') : line(A.f, A.two ? 5 : A.curl ? 8 : 6.5, A.two ? 'M4-14Q12 0 10 12' : A.curl ? 'M12-20q12 2 8 12-7 3-8-4' : 'M8-16Q24-8 17 12')}</g>` : ''}${A.two ? dangle(-6, -14, OR, 3, 1, 14, 'h-3') + dangle(6, -14, OR, 3, 2, 14, 'h3') : dangle(-8, -18, A.f, 8, 1, 20) + dangle(8, -18, A.f, 8, 2, 20)}<path d="M-13-18Q-19-50 0-58 19-50 13-18 0-9-13-18z" fill="${A.f}" stroke="${A.f}" stroke-width="3" stroke-linejoin="round"/>${A.belly === A.f ? '' : `<path d="M-8-20Q-11-42 0-45 11-42 8-20 0-14-8-20z" fill="${A.belly}"/>`}${A.wing ? `<g class="wl"><path d="M-14-46q-15 10-10 27 11-6 13-23z" fill="${A.wing}"/></g><g class="wr"><path d="M14-46q15 10 10 27-11-6-13-23z" fill="${A.wing}"/></g>` : `<g opacity=".28">${dangle(-12.5, -42, A.f === D ? '#fff' : D, 10, 3, 18)}${dangle(12.5, -42, A.f === D ? '#fff' : D, 10, 4, 18)}</g>${dangle(-12.5, -42, A.f, 7.5, 3, 18)}${dangle(12.5, -42, A.f, 7.5, 4, 18)}`}`,
   }[{ study: 'sit', flop: 'sleep', dip: 'sleep' }[pose] || pose];
@@ -247,7 +256,7 @@ export function animal(
       pose === 'study'
         ? '<g fill="none" stroke="#8f8b82" stroke-width="1.800"><circle cx="-6.500" cy="-4" r="6"/><circle cx="6.500" cy="-4" r="6"/></g>'
         : '';
-  const head = `<g transform="translate(${at[0] * b} ${at[1] * b}) scale(${h})"><g class="hd">${(side || A).skull}${back ? '' : (side || A).face(shut)}${A.top || ''}${glass}${el && !back ? mark(el, 0, k === 'capy' ? -15 : k === 'frog' ? -7 : -12, 0.62) : ''}</g></g>`,
+  const head = `<g transform="translate(${at[0] * b} ${at[1] * b}) scale(${h})"><g class="hd">${(side || behind || A).skull}${back ? '' : (side || A).face(shut)}${A.top || ''}${glass}${el && !back ? mark(el, 0, k === 'capy' ? -15 : k === 'frog' ? -7 : -12, 0.62) : ''}</g></g>`,
     // 理毛的時候舉起一隻手
     paw =
       pose === 'dip'
@@ -258,7 +267,7 @@ export function animal(
     // 背面的尾巴：蓬尾巴在正中間，長尾巴從屁股往旁邊繞出來，描一圈淡邊才看得出來
     rear = !back
       ? ''
-      : `<g transform="scale(${b})">${wag(0, -7, A.puff ? `<circle cx="0" cy="-9" r="7.500" fill="${A.belly}"/>` : A.curl === 'thin' ? line('#c97f7d', 2.6, 'M0-10q8-4 6-9-5-3-6 3 1 5 8 2') : A.curl ? line('#0000002e', 10, 'M0-9q15 0 12-13-8-6-11 2') + line('#dd9a5e', 7.5, 'M0-9q15 0 12-13-8-6-11 2') : A.tail ? line('#ffffff2e', A.two ? 7 : 8.5, A.two ? 'M0-8L2 3' : 'M2-6Q30 4 33-16') + line(A.two ? A.wing : A.f, A.two ? 6 : 6.5, A.two ? 'M0-8L2 3' : 'M2-6Q30 4 33-16') : '')}</g>`,
+      : `<g transform="scale(${b})">${wag(0, behind ? -16 : -7, behind ? behind.tail : A.puff ? `<circle cx="0" cy="-9" r="7.500" fill="${A.belly}"/>` : A.curl === 'thin' ? line('#c97f7d', 2.6, 'M0-10q8-4 6-9-5-3-6 3 1 5 8 2') : A.curl ? line('#0000002e', 10, 'M0-9q15 0 12-13-8-6-11 2') + line('#dd9a5e', 7.5, 'M0-9q15 0 12-13-8-6-11 2') : A.tail ? line('#ffffff2e', A.two ? 7 : 8.5, A.two ? 'M0-8L2 3' : 'M2-6Q30 4 33-16') + line(A.two ? A.wing : A.f, A.two ? 6 : 6.5, A.two ? 'M0-8L2 3' : 'M2-6Q30 4 33-16') : '')}</g>`,
     cls = `ani ${act ? 'a-' + act : ''} ${pose === 'walk' ? (['rabbit', 'frog'].includes(k) ? 'hopping' : side ? 'walking waddle' : 'walking') : ''}`;
   if (!el)
     return `<g class="${cls}"><g transform="scale(${b})">${body}</g>${rear}${head}${paw}</g>`;
